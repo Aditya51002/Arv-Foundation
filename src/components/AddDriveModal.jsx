@@ -61,10 +61,18 @@ const AddDriveModal = ({ open, onClose, onPublished }) => {
         body: formData
       });
 
-      const data = await res.json();
+      const contentType = res.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await res.json()
+        : { message: await res.text() };
 
       if (!res.ok) {
-        throw new Error(data.message || "Failed to publish drive");
+        console.error("Drive publish failed:", {
+          status: res.status,
+          message: data.message,
+          raw: typeof data.message === "string" ? data.message.slice(0, 300) : data.message,
+        });
+        throw new Error(data.message || `Failed to publish drive (${res.status})`);
       }
 
       setSuccess(true);

@@ -40,9 +40,23 @@ router.post("/apply",
   async (req, res) => {
   try {
     const resumeUrl = req.file ? req.file.path : null;
+    const parsedAreas = (() => {
+      const raw = req.body.areasOfInterest;
+      if (Array.isArray(raw)) return raw;
+      if (typeof raw !== "string" || !raw.trim()) return [];
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return raw
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean);
+      }
+    })();
+
     const newApplication = new InternshipApplication({
       ...req.body,
-      areasOfInterest: JSON.parse(req.body.areasOfInterest || "[]"),
+      areasOfInterest: parsedAreas,
       resume: resumeUrl, 
     });
 

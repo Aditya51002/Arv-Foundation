@@ -307,8 +307,10 @@ const Services = () => {
         method: "POST",
         body: formData
       });
-
-      const data = await response.json();
+      const contentType = response.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await response.json()
+        : { message: await response.text() };
 
       if (!response.ok) {
         alert(data.message || "Submission failed");

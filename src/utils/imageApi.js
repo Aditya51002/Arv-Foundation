@@ -41,7 +41,11 @@ export const fetchAllImages = async () => {
     method: "GET", 
     headers: authHeaders(), 
   });
-  if (!res.ok) throw new Error("Unauthorized. Please login again."); 
+  if (!res.ok) {
+    const contentType = res.headers.get("content-type") || "";
+    const body = contentType.includes("application/json") ? await res.json() : { message: await res.text() };
+    throw new Error(body.message || "Unauthorized. Please login again.");
+  }
   return res.json(); 
 };
 
@@ -53,7 +57,11 @@ export const uploadImages = async (imageDataArray) => {
     body: JSON.stringify({ images: imageDataArray }), 
   });
 
-  if (!res.ok) throw new Error("Failed to upload images"); 
+  if (!res.ok) {
+    const contentType = res.headers.get("content-type") || "";
+    const body = contentType.includes("application/json") ? await res.json() : { message: await res.text() };
+    throw new Error(body.message || "Failed to upload images");
+  }
   return res.json(); 
 };
 

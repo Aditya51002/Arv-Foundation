@@ -60,7 +60,19 @@ const AdminGallery = ({ onLogout }) => {
         body: formData,
       });
 
-      if (!res.ok) throw new Error("Upload failed");
+            const contentType = res.headers.get("content-type") || "";
+            const data = contentType.includes("application/json")
+                ? await res.json()
+                : { message: await res.text() };
+
+            if (!res.ok) {
+                console.error("Gallery upload failed:", {
+                    status: res.status,
+                    message: data.message,
+                    raw: typeof data.message === "string" ? data.message.slice(0, 300) : data.message,
+                });
+                throw new Error(data.message || `Upload failed (${res.status})`);
+            }
 
 			setUploadModal(false);
 			await loadImages();

@@ -114,6 +114,22 @@ app.use("/api/content", require("./routes/publicContent")); // Added public read
 app.use("/api/newsletter", require("./routes/newsletter")); // Added newsletter route
 app.use("/uploads", express.static("uploads"));
 
+// Return JSON for API errors instead of HTML pages (helps frontend fetch handling)
+app.use((err, req, res, next) => {
+  console.error("API error:", err);
+
+  if (req.originalUrl && req.originalUrl.startsWith("/api/")) {
+    const statusCode = err.status || err.statusCode || 500;
+    return res.status(statusCode).json({
+      success: false,
+      message: err.message || "Server error",
+      error: statusCode === 500 ? "Internal Server Error" : "Request failed",
+    });
+  }
+
+  return next(err);
+});
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 
