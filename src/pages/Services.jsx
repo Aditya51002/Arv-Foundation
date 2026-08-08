@@ -6,6 +6,7 @@ import { GraduationCap, Newspaper, Mail, ArrowRight, X, Award } from "lucide-rea
 import { Link, useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
 import { isUserAuthed, getUserToken } from "../utils/userAuth.js";
+import { CERTIFICATE_TYPES, RECIPIENT_ROLES } from "../data/ngoConfig.js";
 
 const servicesContent = {
   en: {
@@ -203,8 +204,16 @@ const Services = () => {
   const [isSubmitting, setIsSubmitting] = useState(false); 
   const [isCertificateFormOpen, setIsCertificateFormOpen] = useState(false);
   const [certificateFormData, setCertificateFormData] = useState({
-    userName: "", email: "", certificateType: "Volunteer", description: ""
+    userName: "",
+    email: "",
+    certificateType: CERTIFICATE_TYPES[0].key,
+    role: "",
+    programName: "",
+    durationStart: "",
+    durationEnd: "",
+    description: "",
   });
+  const [certSubmitAttempted, setCertSubmitAttempted] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -327,13 +336,24 @@ const Services = () => {
     }
   };
 
+  const isCertificateFormValid = () => {
+    const { userName, email, certificateType, role, programName, durationStart, durationEnd, description } = certificateFormData;
+    if (!userName.trim() || !email.trim() || !certificateType || !role || !programName.trim() || !durationStart || !durationEnd || !description.trim()) return false;
+    if (new Date(durationEnd) < new Date(durationStart)) return false;
+    return true;
+  };
+
   const handleCertificateSubmit = async (event) => {
     event.preventDefault();
-    if (!certificateFormData.userName || !certificateFormData.email) {
-      alert("Name and email are required");
+    setCertSubmitAttempted(true);
+    if (!isCertificateFormValid()) {
+      if (certificateFormData.durationStart && certificateFormData.durationEnd && new Date(certificateFormData.durationEnd) < new Date(certificateFormData.durationStart)) {
+        alert(isHindi ? "समाप्ति तिथि प्रारंभ तिथि से पहले नहीं हो सकती" : "End date cannot be before start date");
+      } else {
+        alert(isHindi ? "कृपया सभी आवश्यक फ़ील्ड भरें" : "Please fill in all required fields");
+      }
       return;
     }
-    
     setIsSubmitting(true);
     try {
       const token = getUserToken();
@@ -350,9 +370,11 @@ const Services = () => {
         alert(data.message || "Failed to submit request");
         return;
       }
-      alert(data.message || "Certificate requested successfully! We will notify you once approved.");
+      alert(isHindi ? "प्रमाणपत्र अनुरोध सफलतापूर्वक जमा हुआ! अनुमोदन के बाद आप इसे डाउनलोड कर सकेंगे।" : "Certificate requested successfully! You can download it from 'My Certificates' once approved.");
       setIsCertificateFormOpen(false);
-      setCertificateFormData({ userName: "", email: "", certificateType: "Volunteer", description: "" });
+      setCertificateFormData({ userName: "", email: "", certificateType: CERTIFICATE_TYPES[0].key, role: "", programName: "", durationStart: "", durationEnd: "", description: "" });
+      setCertSubmitAttempted(false);
+      navigate("/my-certificates");
     } catch (error) {
       console.error(error);
       alert("Something went wrong");
@@ -730,46 +752,167 @@ const Services = () => {
 
       {isCertificateFormOpen && (
         <div className="fixed inset-0 z-40 flex items-start justify-center px-4 pb-8 pt-[calc(var(--navbar-height)+1rem)] bg-slate-900/40 backdrop-blur-md">
-          <div className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white/90 backdrop-blur-2xl p-6 space-y-6 shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
+          <div className="relative flex w-full max-w-2xl max-h-[calc(100vh-var(--navbar-height)-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white/90 backdrop-blur-2xl p-6 space-y-5 shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className={`text-lg font-semibold ${isHindi ? "font-devanagari" : ""}`}>
                   {isHindi ? "प्रमाणपत्र का अनुरोध करें" : "Request a Certificate"}
                 </h2>
                 <p className={`mt-1 text-sm text-slate-600 ${isHindi ? "font-devanagari" : ""}`}>
-                  {isHindi ? "सत्यापन और प्रमाणपत्र निर्माण के लिए अपना विवरण दें।" : "Provide your details for verification."}
+                  {isHindi ? "सभी विवरण भरें — अनुमोदन के बाद आप PDF डाउनलोड कर सकेंगे।" : "Fill in all details — you can download the PDF once approved."}
                 </p>
               </div>
-              <button onClick={() => setIsCertificateFormOpen(false)} className="rounded-full p-1.5 bg-white/80 border border-slate-300 text-slate-600 hover:text-slate-800">
+              <button onClick={() => { setIsCertificateFormOpen(false); setCertSubmitAttempted(false); }} className="rounded-full p-1.5 bg-white/80 border border-slate-300 text-slate-600 hover:text-slate-800">
                 <X size={16} />
               </button>
             </div>
-            <form onSubmit={handleCertificateSubmit} className="space-y-4">
+
+            <form onSubmit={handleCertificateSubmit} className="flex-1 min-h-0 space-y-4 overflow-y-auto pr-1 overscroll-contain">
+              {/* Row 1: Full Name + Email */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="flex flex-col gap-2">
+                  <span className={`text-xs uppercase tracking-wide text-slate-500 ${isHindi ? "font-devanagari" : ""}`}>
+                    {isHindi ? "पूरा नाम *" : "Full Name *"}
+                  </span>
+                  <input
+                    type="text"
+                    value={certificateFormData.userName}
+                    onChange={(e) => setCertificateFormData({ ...certificateFormData, userName: e.target.value })}
+                    className={`glass border rounded-xl px-4 py-3 bg-white/80 text-slate-800 placeholder:text-slate-400 focus:border-amber-200 focus:outline-none ${
+                      certSubmitAttempted && !certificateFormData.userName.trim() ? "border-red-500/70" : "border-slate-300"
+                    }`}
+                    placeholder={isHindi ? "अपना पूरा नाम" : "Your full name"}
+                  />
+                </label>
+                <label className="flex flex-col gap-2">
+                  <span className={`text-xs uppercase tracking-wide text-slate-500 ${isHindi ? "font-devanagari" : ""}`}>
+                    {isHindi ? "ईमेल पता *" : "Email Address *"}
+                  </span>
+                  <input
+                    type="email"
+                    value={certificateFormData.email}
+                    onChange={(e) => setCertificateFormData({ ...certificateFormData, email: e.target.value })}
+                    className={`glass border rounded-xl px-4 py-3 bg-white/80 text-slate-800 placeholder:text-slate-400 focus:border-amber-200 focus:outline-none ${
+                      certSubmitAttempted && !certificateFormData.email.trim() ? "border-red-500/70" : "border-slate-300"
+                    }`}
+                    placeholder="you@example.com"
+                  />
+                </label>
+              </div>
+
+              {/* Row 2: Certificate Type + Role */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="flex flex-col gap-2">
+                  <span className={`text-xs uppercase tracking-wide text-slate-500 ${isHindi ? "font-devanagari" : ""}`}>
+                    {isHindi ? "प्रमाणपत्र का प्रकार *" : "Certificate Type *"}
+                  </span>
+                  <select
+                    value={certificateFormData.certificateType}
+                    onChange={(e) => setCertificateFormData({ ...certificateFormData, certificateType: e.target.value })}
+                    className="glass border border-slate-300 rounded-xl px-4 py-3 bg-white/90 text-slate-800 focus:border-amber-200 focus:outline-none"
+                  >
+                    {CERTIFICATE_TYPES.map((ct) => (
+                      <option key={ct.key} value={ct.key} className="bg-white text-slate-800">{ct.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-2">
+                  <span className={`text-xs uppercase tracking-wide text-slate-500 ${isHindi ? "font-devanagari" : ""}`}>
+                    {isHindi ? "भूमिका / पद *" : "Role / Designation *"}
+                  </span>
+                  <select
+                    value={certificateFormData.role}
+                    onChange={(e) => setCertificateFormData({ ...certificateFormData, role: e.target.value })}
+                    className={`glass border rounded-xl px-4 py-3 bg-white/90 text-slate-800 focus:border-amber-200 focus:outline-none ${
+                      certSubmitAttempted && !certificateFormData.role ? "border-red-500/70" : "border-slate-300"
+                    }`}
+                  >
+                    <option value="" className="bg-white text-slate-400">{isHindi ? "भूमिका चुनें" : "Select role"}</option>
+                    {RECIPIENT_ROLES.map((r) => (
+                      <option key={r} value={r} className="bg-white text-slate-800">{r}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {/* Row 3: Programme Name */}
               <label className="flex flex-col gap-2">
-                <span className="text-xs uppercase tracking-wide text-slate-500">{isHindi ? "पूरा नाम" : "Full Name"}</span>
-                <input type="text" value={certificateFormData.userName} onChange={(e) => setCertificateFormData({...certificateFormData, userName: e.target.value})} required className="glass border border-slate-300 rounded-xl px-4 py-3 bg-white/80 text-slate-800 focus:border-amber-200" />
+                <span className={`text-xs uppercase tracking-wide text-slate-500 ${isHindi ? "font-devanagari" : ""}`}>
+                  {isHindi ? "कार्यक्रम / परियोजना का नाम *" : "Program / Project Name *"}
+                </span>
+                <input
+                  type="text"
+                  value={certificateFormData.programName}
+                  onChange={(e) => setCertificateFormData({ ...certificateFormData, programName: e.target.value })}
+                  className={`glass border rounded-xl px-4 py-3 bg-white/80 text-slate-800 placeholder:text-slate-400 focus:border-amber-200 focus:outline-none ${
+                    certSubmitAttempted && !certificateFormData.programName.trim() ? "border-red-500/70" : "border-slate-300"
+                  }`}
+                  placeholder={isHindi ? "जैसे: खाद्य और वस्त्र अभियान 2025" : "e.g. Food & Clothes Drive 2025"}
+                />
               </label>
+
+              {/* Row 4: Duration Start + End */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="flex flex-col gap-2">
+                  <span className={`text-xs uppercase tracking-wide text-slate-500 ${isHindi ? "font-devanagari" : ""}`}>
+                    {isHindi ? "प्रारंभ तिथि *" : "Start Date *"}
+                  </span>
+                  <input
+                    type="date"
+                    value={certificateFormData.durationStart}
+                    onChange={(e) => setCertificateFormData({ ...certificateFormData, durationStart: e.target.value })}
+                    className={`glass border rounded-xl px-4 py-3 bg-white/80 text-slate-800 focus:border-amber-200 focus:outline-none ${
+                      certSubmitAttempted && !certificateFormData.durationStart ? "border-red-500/70" : "border-slate-300"
+                    }`}
+                  />
+                </label>
+                <label className="flex flex-col gap-2">
+                  <span className={`text-xs uppercase tracking-wide text-slate-500 ${isHindi ? "font-devanagari" : ""}`}>
+                    {isHindi ? "समाप्ति तिथि *" : "End Date *"}
+                  </span>
+                  <input
+                    type="date"
+                    value={certificateFormData.durationEnd}
+                    onChange={(e) => setCertificateFormData({ ...certificateFormData, durationEnd: e.target.value })}
+                    min={certificateFormData.durationStart || undefined}
+                    className={`glass border rounded-xl px-4 py-3 bg-white/80 text-slate-800 focus:border-amber-200 focus:outline-none ${
+                      certSubmitAttempted && (!certificateFormData.durationEnd || (certificateFormData.durationStart && new Date(certificateFormData.durationEnd) < new Date(certificateFormData.durationStart)))
+                        ? "border-red-500/70" : "border-slate-300"
+                    }`}
+                  />
+                </label>
+              </div>
+
+              {/* Row 5: Description */}
               <label className="flex flex-col gap-2">
-                <span className="text-xs uppercase tracking-wide text-slate-500">{isHindi ? "ईमेल" : "Email Address"}</span>
-                <input type="email" value={certificateFormData.email} onChange={(e) => setCertificateFormData({...certificateFormData, email: e.target.value})} required className="glass border border-slate-300 rounded-xl px-4 py-3 bg-white/80 text-slate-800 focus:border-amber-200" />
+                <span className={`text-xs uppercase tracking-wide text-slate-500 ${isHindi ? "font-devanagari" : ""}`}>
+                  {isHindi ? "कार्य विवरण *" : "Description of Work *"}
+                </span>
+                <textarea
+                  value={certificateFormData.description}
+                  onChange={(e) => setCertificateFormData({ ...certificateFormData, description: e.target.value })}
+                  className={`glass border rounded-xl px-4 py-3 min-h-[90px] bg-white/80 text-slate-800 placeholder:text-slate-400 focus:border-amber-200 focus:outline-none ${
+                    certSubmitAttempted && !certificateFormData.description.trim() ? "border-red-500/70" : "border-slate-300"
+                  }`}
+                  maxLength={1000}
+                  placeholder={isHindi ? "आपने किस अभियान / महीने में भाग लिया? अपना योगदान बताएं।" : "Describe your contribution — which drive/month you participated in, etc."}
+                />
               </label>
-              <label className="flex flex-col gap-2">
-                <span className="text-xs uppercase tracking-wide text-slate-500">{isHindi ? "प्रमाणपत्र का प्रकार" : "Certificate Type"}</span>
-                <select value={certificateFormData.certificateType} onChange={(e) => setCertificateFormData({...certificateFormData, certificateType: e.target.value})} className="glass border border-slate-300 rounded-xl px-4 py-3 bg-white/90 text-slate-800 focus:border-amber-200">
-                  <option value="Volunteer">Volunteer</option>
-                  <option value="Internship">Internship</option>
-                  <option value="Donation">Donation</option>
-                  <option value="Other">Other</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-2">
-                <span className="text-xs uppercase tracking-wide text-slate-500">{isHindi ? "विवरण (वैकल्पिक)" : "Description / Details (Optional)"}</span>
-                <textarea value={certificateFormData.description} onChange={(e) => setCertificateFormData({...certificateFormData, description: e.target.value})} className="glass border border-slate-300 rounded-xl px-4 py-3 min-h-[80px] bg-white/80 text-slate-800 focus:border-amber-200" placeholder="Which drive/month did you participate in?" />
-              </label>
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setIsCertificateFormOpen(false)} className="px-5 py-2 rounded-full border border-slate-400 text-sm text-slate-700 hover:bg-white/80">Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="accent-gradient rounded-full px-6 py-2 text-sm font-semibold text-[#0b1411]">
-                  {isSubmitting ? "Submitting..." : "Submit Request"}
+
+              <div className="flex flex-col sm:flex-row justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => { setIsCertificateFormOpen(false); setCertSubmitAttempted(false); }}
+                  className={`px-5 py-2 rounded-full border border-slate-400 text-sm text-slate-700 hover:bg-white/80 ${isHindi ? "font-devanagari" : ""}`}
+                >
+                  {isHindi ? "रद्द करें" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="accent-gradient rounded-full px-6 py-2 text-sm font-semibold text-[#0b1411] disabled:opacity-50"
+                >
+                  {isSubmitting ? (isHindi ? "जमा हो रहा है..." : "Submitting...") : (isHindi ? "अनुरोध जमा करें" : "Submit Request")}
                 </button>
               </div>
             </form>

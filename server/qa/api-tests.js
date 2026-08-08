@@ -11,12 +11,12 @@ const IMAGE_PATH = path.join(ASSETS_DIR, "test.png");
 const PDF_PATH = path.join(ASSETS_DIR, "test.pdf");
 
 const ADMIN_EMAIL = "arvcreation@gmail.com";
-const ADMIN_PASSWORD = "admin123";
-const USER_EMAIL = "user@example.com";
-const USER_PASSWORD = "user123";
+const ADMIN_PASSWORD = "Admin@123";
+const USER_EMAIL = "adityamaurya510@gmail.com";
+const USER_PASSWORD = "Aditya510@";
 
 const results = [];
-
+  
 const longString = "a".repeat(5100);
 const specialString = "!@#$%^&*()_+{}[]<>?";
 const unicodeString = "\u4e2d\u6587 \u0639\u0631\u0628\u064a";
@@ -306,6 +306,11 @@ const rateLimitTest = async (endpoint, method, requestOptions) => {
   record(endpoint, method, "RATE LIMITING", "429 + retry-after", actual, pass ? "PASS" : "FAIL");
 };
 
+const deferredRateLimitTests = [];
+const queueRateLimitTest = (endpoint, method, requestOptions) => {
+  deferredRateLimitTests.push({ endpoint, method, requestOptions });
+};
+
 const main = async () => {
   ensureAssetsExist();
 
@@ -339,7 +344,7 @@ const main = async () => {
     check: (res) => res.body && res.body.token,
   });
 
-  await rateLimitTest("/api/auth/login", "POST", { body: { email: USER_EMAIL, password: USER_PASSWORD } });
+  queueRateLimitTest("/api/auth/login", "POST", { body: { email: USER_EMAIL, password: USER_PASSWORD } });
 
   await runTest({
     endpoint: "/api/admin/login",
@@ -369,7 +374,7 @@ const main = async () => {
   });
   await validationTests("/api/contact", "POST", contactBody, {});
   await edgeCaseTests("/api/contact", "POST", contactBody, {});
-  await rateLimitTest("/api/contact", "POST", { body: {} });
+  queueRateLimitTest("/api/contact", "POST", { body: {} });
 
   // Volunteer
   const volunteerBody = {
@@ -387,7 +392,7 @@ const main = async () => {
   });
   await validationTests("/api/volunteer", "POST", volunteerBody, {});
   await edgeCaseTests("/api/volunteer", "POST", volunteerBody, {});
-  await rateLimitTest("/api/volunteer", "POST", { body: {} });
+  queueRateLimitTest("/api/volunteer", "POST", { body: {} });
 
   // Internship apply (multipart)
   const resumeBuffer = fs.readFileSync(PDF_PATH);
@@ -417,7 +422,7 @@ const main = async () => {
     expectedStatus: 201,
     requestOptions: { formData: internshipForm },
   });
-  await rateLimitTest("/api/internship/apply", "POST", { formData: internshipForm });
+  queueRateLimitTest("/api/internship/apply", "POST", { formData: internshipForm });
 
   // Contributions
   const contributionBody = {
@@ -437,7 +442,7 @@ const main = async () => {
   });
   await validationTests("/api/contributions", "POST", contributionBody, {});
   await edgeCaseTests("/api/contributions", "POST", contributionBody, {});
-  await rateLimitTest("/api/contributions", "POST", { body: {} });
+  queueRateLimitTest("/api/contributions", "POST", { body: {} });
 
   // Partnerships
   const partnershipBody = {
@@ -461,7 +466,7 @@ const main = async () => {
   });
   await validationTests("/api/partnerships", "POST", partnershipBody, {});
   await edgeCaseTests("/api/partnerships", "POST", partnershipBody, {});
-  await rateLimitTest("/api/partnerships", "POST", { body: {} });
+  queueRateLimitTest("/api/partnerships", "POST", { body: {} });
 
   // Certificates (user)
   const certBody = {
@@ -493,7 +498,7 @@ const main = async () => {
   });
   await authChecks("/api/certificates/my-requests", "GET", "user", tokens, {});
   await paginationTests("/api/certificates/my-requests", "GET", { token: tokens.user });
-  await rateLimitTest("/api/certificates/my-requests", "GET", { token: tokens.user });
+  queueRateLimitTest("/api/certificates/my-requests", "GET", { token: tokens.user });
 
   // Admin certificates
   await runTest({
@@ -506,7 +511,7 @@ const main = async () => {
   });
   await authChecks("/api/admin/certificates", "GET", "admin", tokens, {});
   await paginationTests("/api/admin/certificates", "GET", { token: tokens.admin });
-  await rateLimitTest("/api/admin/certificates", "GET", { token: tokens.admin });
+  queueRateLimitTest("/api/admin/certificates", "GET", { token: tokens.admin });
 
   const certId = certCreateRes && certCreateRes.body && certCreateRes.body.data ? certCreateRes.body.data._id : null;
 
@@ -549,7 +554,7 @@ const main = async () => {
     requestOptions: {},
   });
   await paginationTests("/api/drives/public", "GET", {});
-  await rateLimitTest("/api/drives/public", "GET", {});
+  queueRateLimitTest("/api/drives/public", "GET", {});
 
   await runTest({
     endpoint: "/api/admin/drives",
@@ -561,7 +566,7 @@ const main = async () => {
   });
   await authChecks("/api/admin/drives", "GET", "admin", tokens, {});
   await paginationTests("/api/admin/drives", "GET", { token: tokens.admin });
-  await rateLimitTest("/api/admin/drives", "GET", { token: tokens.admin });
+  queueRateLimitTest("/api/admin/drives", "GET", { token: tokens.admin });
 
   const imageBuffer = fs.readFileSync(IMAGE_PATH);
   const driveForm = makeFormData(
@@ -634,7 +639,7 @@ const main = async () => {
     check: (res) => Array.isArray(res.body),
   });
   await paginationTests("/api/images", "GET", {});
-  await rateLimitTest("/api/images", "GET", {});
+  queueRateLimitTest("/api/images", "GET", {});
 
   await runTest({
     endpoint: "/api/admin/images",
@@ -646,7 +651,7 @@ const main = async () => {
   });
   await authChecks("/api/admin/images", "GET", "admin", tokens, {});
   await paginationTests("/api/admin/images", "GET", { token: tokens.admin });
-  await rateLimitTest("/api/admin/images", "GET", { token: tokens.admin });
+  queueRateLimitTest("/api/admin/images", "GET", { token: tokens.admin });
 
   const imageUploadForm = makeFormData({}, [
     {
@@ -698,7 +703,7 @@ const main = async () => {
     check: (res) => Array.isArray(res.body),
   });
   await paginationTests("/api/sections", "GET", {});
-  await rateLimitTest("/api/sections", "GET", {});
+  queueRateLimitTest("/api/sections", "GET", {});
 
   const sectionId = Array.isArray(sectionsRes?.body) ? sectionsRes.body[0]?._id : null;
   if (sectionId) {
@@ -734,7 +739,7 @@ const main = async () => {
   });
   await authChecks("/api/admin/internships", "GET", "admin", tokens, {});
   await paginationTests("/api/admin/internships", "GET", { token: tokens.admin });
-  await rateLimitTest("/api/admin/internships", "GET", { token: tokens.admin });
+  queueRateLimitTest("/api/admin/internships", "GET", { token: tokens.admin });
 
   await runTest({
     endpoint: "/api/admin/partnerships",
@@ -746,7 +751,7 @@ const main = async () => {
   });
   await authChecks("/api/admin/partnerships", "GET", "admin", tokens, {});
   await paginationTests("/api/admin/partnerships", "GET", { token: tokens.admin });
-  await rateLimitTest("/api/admin/partnerships", "GET", { token: tokens.admin });
+  queueRateLimitTest("/api/admin/partnerships", "GET", { token: tokens.admin });
 
   await runTest({
     endpoint: "/api/admin/contributions",
@@ -758,7 +763,7 @@ const main = async () => {
   });
   await authChecks("/api/admin/contributions", "GET", "admin", tokens, {});
   await paginationTests("/api/admin/contributions", "GET", { token: tokens.admin });
-  await rateLimitTest("/api/admin/contributions", "GET", { token: tokens.admin });
+  queueRateLimitTest("/api/admin/contributions", "GET", { token: tokens.admin });
 
   // Admin content
   await runTest({
@@ -769,7 +774,7 @@ const main = async () => {
     requestOptions: { token: tokens.admin },
   });
   await authChecks("/api/admin/content", "GET", "admin", tokens, {});
-  await rateLimitTest("/api/admin/content", "GET", { token: tokens.admin });
+  queueRateLimitTest("/api/admin/content", "GET", { token: tokens.admin });
 
   await runTest({
     endpoint: "/api/admin/content/home:hero:tagline",
@@ -817,6 +822,20 @@ const main = async () => {
     requestOptions: { token: tokens.admin },
   });
   await authChecks("/api/admin/content/reset/home", "POST", "admin", tokens, {});
+
+  // ── Rate-limit stress tests run LAST, one endpoint at a time, with a
+  // cooldown between each. Running these earlier exhausts the shared
+  // global apiLimiter (200 req/15min per IP across ALL /api routes) and
+  // makes every other test in the suite falsely fail with 429.
+  // NOTE: apiLimiter's budget is shared globally across every /api route,
+  // so once the FIRST of these trips it, the rest will also correctly
+  // receive 429 (that's what each test expects) without needing to fire
+  // all 110 requests themselves or wait between tests — no cooldown needed.
+  console.log(`Running ${deferredRateLimitTests.length} deferred rate-limit tests...`);
+  for (const t of deferredRateLimitTests) {
+    // eslint-disable-next-line no-await-in-loop
+    await rateLimitTest(t.endpoint, t.method, t.requestOptions);
+  }
 
   // Response time flags
   for (const entry of results) {

@@ -26,6 +26,7 @@ import Services from "./pages/Services.jsx";
 import Newsletter from "./pages/Newsletter.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
+import MyCertificates from "./pages/MyCertificates.jsx";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
@@ -78,6 +79,14 @@ const AppShell = () => {
           <Route path="/newsletter" element={<Newsletter />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route
+            path="/my-certificates"
+            element={
+              <ProtectedRoute>
+                <MyCertificates />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Admin Routes (protected) */}
           <Route
