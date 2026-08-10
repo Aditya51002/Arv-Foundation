@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Languages, Menu, X, ChevronDown, LogIn, LogOut } from "lucide-react";
+import { Languages, Menu, X, ChevronDown, LogIn, LogOut, Sun, Moon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import { useTheme } from "../context/ThemeContext.jsx";
 import { isAdminAuthed, logoutAdmin } from "../utils/adminAuth.js";
 import { isUserAuthed, logoutUser } from "../utils/userAuth.js";
 
@@ -29,6 +30,7 @@ const getNavLinks = (lang) => [
 
 const Navbar = () => {
   const { t, lang, toggleLanguage } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -206,6 +208,22 @@ const Navbar = () => {
                 </span>
               </motion.button>
 
+              {/* Dark/Light Theme toggle */}
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={toggleTheme}
+                aria-label="Toggle Theme"
+                title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                className="relative inline-flex items-center justify-center p-2 rounded-full border border-slate-300 bg-white/90 text-slate-700 hover:text-slate-900 shadow-md cta-raise transition-colors"
+              >
+                {theme === "dark" ? (
+                  <Sun size={18} className="text-amber-400 icon-pop" />
+                ) : (
+                  <Moon size={18} className="text-slate-700 icon-pop" />
+                )}
+              </motion.button>
+
               {/* Donate CTA removed per request */}
 
                {/* Admin dashboard shortcut */}
@@ -319,6 +337,15 @@ const Navbar = () => {
                       {lang === "hi" ? "एडमिन डैशबोर्ड" : "Admin Dashboard"}
                     </Link>
                   )}
+
+                  {/* Mobile Theme Toggle */}
+                  <button
+                    onClick={toggleTheme}
+                    className="w-full text-left rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-white/80 flex items-center gap-2"
+                  >
+                    {theme === "dark" ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} className="text-slate-600" />}
+                    <span>{theme === "dark" ? (lang === "hi" ? "लाइट मोड पर बदलें" : "Light Mode") : (lang === "hi" ? "डार्क मोड पर बदलें" : "Dark Mode")}</span>
+                  </button>
 
                   {/* Mobile login/logout link */}
                   {isLoggedIn ? (
