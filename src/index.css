@@ -410,12 +410,47 @@ html.dark .glass-card:hover {
   border-color: rgba(245, 158, 11, 0.4);
 }
 
-/* Dark Mode Text Colors Overrides */
-html.dark .text-slate-800 { color: #f8fafc !important; }
-html.dark .text-slate-700 { color: #e2e8f0 !important; }
-html.dark .text-slate-600 { color: #cbd5e1 !important; }
-html.dark .text-slate-500 { color: #94a3b8 !important; }
-html.dark .text-slate-400 { color: #64748b !important; }
+/* Dark Mode Text Colors Overrides (Comprehensive including opacity modifiers) */
+html.dark [class*="text-slate-900"],
+html.dark [class*="text-slate-800"],
+html.dark .text-slate-900,
+html.dark .text-slate-800 { 
+  color: #f8fafc !important; 
+}
+
+html.dark [class*="text-slate-700"],
+html.dark .text-slate-700 { 
+  color: #e2e8f0 !important; 
+}
+
+html.dark [class*="text-slate-600"],
+html.dark .text-slate-600 { 
+  color: #cbd5e1 !important; 
+}
+
+html.dark [class*="text-slate-500"],
+html.dark .text-slate-500 { 
+  color: #94a3b8 !important; 
+}
+
+html.dark [class*="text-slate-400"],
+html.dark .text-slate-400 { 
+  color: #64748b !important; 
+}
+
+/* Ensure glass-card titles and text descriptions are crystal clear in dark mode */
+html.dark .glass-card h1,
+html.dark .glass-card h2,
+html.dark .glass-card h3,
+html.dark .glass-card h4,
+html.dark .glass-card h5,
+html.dark .glass-card h6 {
+  color: #ffffff !important;
+}
+
+html.dark .glass-card p {
+  color: #cbd5e1;
+}
 
 /* Dark Mode Background Overrides */
 html.dark .bg-white { background-color: #0f172a !important; }
@@ -443,4 +478,5 @@ html.dark input::placeholder,
 html.dark textarea::placeholder {
   color: #94a3b8 !important;
 }
+
 

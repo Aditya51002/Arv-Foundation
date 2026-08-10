@@ -287,9 +287,9 @@ const Partners = () => {
 									<div className="h-11 w-11 rounded-xl bg-white/90 border border-slate-300 grid place-items-center text-amber-600">
 										<Icon size={18} />
 									</div>
-									<h3 className={`text-lg font-semibold ${isHindi ? "font-devanagari" : ""}`}>{item.title}</h3>
+									<h3 className={`text-lg font-semibold text-slate-800 dark:text-white ${isHindi ? "font-devanagari" : ""}`}>{item.title}</h3>
 								</div>
-								<p className={`mt-2 text-sm text-slate-800/75 leading-relaxed ${isHindi ? "font-devanagari" : ""}`}>{item.desc}</p>
+								<p className={`mt-2 text-sm text-slate-700 dark:text-slate-200 leading-relaxed ${isHindi ? "font-devanagari" : ""}`}>{item.desc}</p>
 							</motion.div>
 						</Link>
 					);
@@ -300,8 +300,8 @@ const Partners = () => {
 				<div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
 					<div className="space-y-1">
 						<span className="badge inline-flex">{t.stepsTitle}</span>
-						<h3 className={`text-xl font-semibold ${isHindi ? "font-devanagari" : ""}`}>{t.title}</h3>
-						<p className={`text-sm text-slate-800/75 ${isHindi ? "font-devanagari" : ""}`}>
+						<h3 className={`text-xl font-semibold text-slate-800 dark:text-white ${isHindi ? "font-devanagari" : ""}`}>{t.title}</h3>
+						<p className={`text-sm text-slate-700 dark:text-slate-200 ${isHindi ? "font-devanagari" : ""}`}>
 							arvcreation@gmail.com • +91-73514 88967
 						</p>
 					</div>

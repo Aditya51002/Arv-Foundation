@@ -49,12 +49,12 @@ const InitiativesGrid = () => {
                 <div className="h-11 w-11 rounded-xl bg-white/90 border border-slate-300 grid place-items-center text-amber-600">
                   <Icon size={18} />
                 </div>
-                <h3 className={`text-lg font-semibold text-slate-800 ${lang === "hi" ? "font-devanagari" : ""}`}>
+                <h3 className={`text-lg font-semibold text-slate-800 dark:text-white ${lang === "hi" ? "font-devanagari" : ""}`}>
                   {item.title}
                 </h3>
               </div>
 
-              <p className={`mt-2 text-sm text-slate-800/75 leading-relaxed ${lang === "hi" ? "font-devanagari" : ""}`}>
+              <p className={`mt-2 text-sm text-slate-700 dark:text-slate-200 leading-relaxed ${lang === "hi" ? "font-devanagari" : ""}`}>
                 {item.description}
               </p>
 
