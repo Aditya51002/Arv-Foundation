@@ -12,13 +12,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install frontend dependencies
         run: npm ci
+
+      - name: Audit frontend production dependencies (non-blocking)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
 
       - name: Lint frontend and backend
         run: npm run lint
@@ -35,6 +39,25 @@ jobs:
         working-directory: server
         run: npm ci
 
+      - name: Audit backend production dependencies (non-blocking)
+        working-directory: server
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
       - name: Run server tests
         working-directory: server
         run: npm test
+
+  secret-scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository with history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for leaked secrets with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

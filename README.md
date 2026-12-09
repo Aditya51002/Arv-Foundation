@@ -137,6 +137,9 @@ Before cutting over to live traffic (`NODE_ENV=production`), verify each of the 
 - Never commit real credentials, secrets, or database URIs into the repository.
 - If any secret has been committed, rotate/revoke it immediately and scrub the repository history using `git-filter-repo`.
 - `.env` and `server/.env` are listed in `.gitignore`.
+- **GitHub Repository Settings (human action required):**
+  - Enable **Branch protection** on `main` (require pull request before merging, require status checks to pass including `lint-build-and-test` and `secret-scan`, disallow direct pushes).
+  - Enable **Secret scanning** and **Push protection** in GitHub Repository → **Settings → Code security & analysis**.
 
 ## Project Structure
 
