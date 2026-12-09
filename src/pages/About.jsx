@@ -81,6 +81,11 @@ const About = () => {
 
   return (
     <div className="section-shell space-y-8 pb-12">
+      <title>About Us — ARV Foundation</title>
+      <meta
+        name="description"
+        content="Learn about ARV Foundation's mission, volunteers, leadership team, and community service across India since 2017."
+      />
       <SectionHeading
         // eyebrow={isHindi ? "परिचय" : "About"}
         title={isHindi ? "समाज के लिए आशा" : "Hope for Every Community"}

@@ -57,6 +57,8 @@ const Signup = () => {
 
     return (
         <div className="section-shell flex items-center justify-center min-h-[70vh] pb-12 pt-12">
+            <title>Sign Up — ARV Foundation</title>
+            <meta name="robots" content="noindex" />
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}

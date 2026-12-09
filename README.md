@@ -98,6 +98,7 @@ Set the following environment variables in Vercel:
 
 - `VITE_API_URL`: set to your deployed Render backend URL (e.g., `https://arv-foundation-backend.onrender.com`). Because Vite inlines `VITE_*` variables at **build time**, and the production bundle throws if `VITE_API_URL` is missing, you must set `VITE_API_URL` and trigger a fresh **redeploy** on Vercel.
 - `VITE_SENTRY_DSN` *(optional)*: Sentry DSN for frontend crash reporting inside `Sentry.ErrorBoundary`.
+- `VITE_SITE_URL` *(recommended)*: canonical public site origin (e.g., `https://arvfoundation.org`) injected into Open Graph tags, `robots.txt`, and `sitemap.xml` at build time.
 
 ### Post-Deploy Auth Notice
 

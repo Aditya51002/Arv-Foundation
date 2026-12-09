@@ -132,6 +132,11 @@ const Donate = () => {
 
   return (
     <div className="section-shell space-y-10 pb-16">
+      <title>Contribute &amp; Donate — ARV Foundation</title>
+      <meta
+        name="description"
+        content="Support ARV Foundation with food, clothing, toys, medicine, or volunteer help to uplift families and children across India."
+      />
       <SectionHeading title={lang === "hi" ? "हर सहयोग मायने रखता है" : "Every Contribution Matters"} />
 
       {/* Contribution Cards */}

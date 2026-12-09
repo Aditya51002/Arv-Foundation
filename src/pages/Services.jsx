@@ -378,6 +378,11 @@ const Services = () => {
 
   return (
     <div className="section-shell space-y-10 pb-12">
+      <title>Services &amp; Opportunities — ARV Foundation</title>
+      <meta
+        name="description"
+        content="Apply for an internship, request a volunteer or internship certificate, or subscribe to ARV Foundation's newsletter."
+      />
       <SectionHeading eyebrow={content.eyebrow} title={content.title} />
 
       <div className="grid gap-5 md:grid-cols-2">

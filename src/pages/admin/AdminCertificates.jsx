@@ -224,6 +224,8 @@ const AdminCertificates = () => {
 
   return (
     <div className="space-y-6 pt-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-12">
+      <title>Certificate Requests — ARV Foundation Admin</title>
+      <meta name="robots" content="noindex" />
       <div className="flex items-center gap-3">
         <Award size={22} className="text-amber-500" />
         <h1 className="text-2xl font-bold text-slate-800">Certificate Requests</h1>

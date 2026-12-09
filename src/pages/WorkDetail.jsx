@@ -209,6 +209,11 @@ const WorkDetail = () => {
 
   return (
     <div className="section-shell space-y-8 pb-12">
+      <title>{`${pageContent.heading} — ARV Foundation`}</title>
+      <meta
+        name="description"
+        content={`Details about ${pageContent.heading} at ARV Foundation, serving underprivileged communities with dignity and hope.`}
+      />
       {/* Back link */}
       <Link
         to="/work"

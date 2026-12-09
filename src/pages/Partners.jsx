@@ -272,6 +272,11 @@ const Partners = () => {
 
 	return (
 		<div className="section-shell space-y-8 pb-12">
+			<title>Partners &amp; Collaborators — ARV Foundation</title>
+			<meta
+				name="description"
+				content="Partner with ARV Foundation through CSR collaborations, food &amp; clothing drives, medical camps, and community programs."
+			/>
 			<SectionHeading eyebrow={t.eyebrow} title={t.title} />
 
 			<p className={`text-slate-700 leading-relaxed ${isHindi ? "font-devanagari" : ""}`}>{t.lede}</p>

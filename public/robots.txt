@@ -1,0 +1,7 @@
+# TODO: Set VITE_SITE_URL at build time to your live production domain
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /my-certificates
+
+Sitemap: https://arv-foundation.example.com/sitemap.xml

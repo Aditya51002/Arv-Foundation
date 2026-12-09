@@ -219,6 +219,8 @@ const MyCertificates = () => {
 
   return (
     <div className="section-shell space-y-8 pb-12">
+      <title>My Certificates — ARV Foundation</title>
+      <meta name="robots" content="noindex" />
       {/* Page header */}
       <div className="space-y-1">
         <div className="flex items-center gap-3">

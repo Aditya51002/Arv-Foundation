@@ -58,6 +58,11 @@ const Newsletter = () => {
 
   return (
     <div className="section-shell pt-[calc(var(--navbar-height)+3rem)] pb-12 flex flex-col items-center min-h-[70vh] justify-center text-center">
+      <title>Newsletter — ARV Foundation</title>
+      <meta
+        name="description"
+        content="Subscribe to ARV Foundation's newsletter for impact updates, drive announcements, and community stories."
+      />
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

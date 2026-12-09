@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TODO: Replace placeholder origin or set VITE_SITE_URL at build time -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://arv-foundation.example.com/</loc></url>
+  <url><loc>https://arv-foundation.example.com/about</loc></url>
+  <url><loc>https://arv-foundation.example.com/work</loc></url>
+  <url><loc>https://arv-foundation.example.com/initiatives</loc></url>
+  <url><loc>https://arv-foundation.example.com/gallery</loc></url>
+  <url><loc>https://arv-foundation.example.com/donate</loc></url>
+  <url><loc>https://arv-foundation.example.com/contact</loc></url>
+  <url><loc>https://arv-foundation.example.com/founder</loc></url>
+  <url><loc>https://arv-foundation.example.com/partners</loc></url>
+  <url><loc>https://arv-foundation.example.com/services</loc></url>
+  <url><loc>https://arv-foundation.example.com/newsletter</loc></url>
+  <url><loc>https://arv-foundation.example.com/verify</loc></url>
+  <url><loc>https://arv-foundation.example.com/privacy</loc></url>
+  <url><loc>https://arv-foundation.example.com/terms</loc></url>
+</urlset>

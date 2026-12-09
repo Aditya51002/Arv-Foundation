@@ -6,6 +6,11 @@ const Initiatives = () => {
   const { lang } = useLanguage();
   return (
     <div className="glass-card p-6  pb-14 ">
+      <title>Initiatives — ARV Foundation</title>
+      <meta
+        name="description"
+        content="Discover ARV Foundation's community initiatives connecting volunteers, resources, and sustainable social impact."
+      />
     <div className="section-shell space-y-10 pb-12">
       
       <SectionHeading

@@ -85,6 +85,11 @@ const PartnerDetail = () => {
 
 	return (
 		<div className="section-shell space-y-8 pb-12">
+			<title>{`${partner.title} — ARV Foundation Partners`}</title>
+			<meta
+				name="description"
+				content={`Collaboration between ${partner.title} and ARV Foundation to uplift underprivileged communities.`}
+			/>
 			<SectionHeading title={partner.title} />
 
 			<div className="glass-card p-6 rounded-2xl border border-slate-300">

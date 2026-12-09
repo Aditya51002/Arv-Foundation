@@ -53,6 +53,8 @@ const AdminLayout = ({ title, subtitle, onLogout, children }) => {
 
   return (
     <div className="admin-shell mx-auto w-full max-w-[1400px] px-3 sm:px-6 lg:px-8 pt-2 pb-4">
+      <title>{`${title} — ARV Foundation Admin`}</title>
+      <meta name="robots" content="noindex" />
 
       {/* ── Mobile Top Bar ── */}
       <div className="lg:hidden flex items-center justify-between glass-card border border-slate-300 rounded-2xl px-4 py-3 mb-3">

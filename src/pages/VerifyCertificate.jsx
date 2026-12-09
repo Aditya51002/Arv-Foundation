@@ -56,6 +56,11 @@ const VerifyCertificate = () => {
 
   return (
     <div className="section-shell space-y-8 pb-16 max-w-2xl mx-auto">
+      <title>Verify Certificate — ARV Foundation</title>
+      <meta
+        name="description"
+        content="Verify the authenticity of an official volunteering or internship certificate issued by ARV Foundation."
+      />
       <SectionHeading title="Verify Certificate" />
 
       <form

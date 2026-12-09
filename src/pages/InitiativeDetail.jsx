@@ -45,6 +45,11 @@ const InitiativeDetail = () => {
 
   return (
     <div className="section-shell space-y-8 pb-12">
+      <title>{`${item.title} — ARV Foundation`}</title>
+      <meta
+        name="description"
+        content={(item.description || `${item.title} initiative by ARV Foundation.`).slice(0, 155)}
+      />
       <Link to="/initiatives" className="inline-flex items-center gap-2 text-sm text-amber-600 hover:text-amber-100 transition">
         <ArrowLeft size={16} />
         {isHindi ? "सभी पहल" : "All Initiatives"}
