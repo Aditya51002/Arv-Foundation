@@ -2,10 +2,11 @@ import SectionHeading from "../components/SectionHeading.jsx";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { Mail, Lock, User, Eye, EyeOff, Phone } from "lucide-react";
+import { Mail, Lock, User, Eye, EyeOff, Phone, Check } from "lucide-react";
 import { API_URL } from '../config';
 import { Link, useNavigate } from "react-router-dom";
 import ConsentCheckbox from "../components/ConsentCheckbox.jsx";
+import { evaluatePassword } from "../utils/passwordRule.js";
 
 const Signup = () => {
     const { lang } = useLanguage();
@@ -24,6 +25,11 @@ const Signup = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setStatus({ type: "", message: "" });
+        const pwCheck = evaluatePassword(form.password);
+        if (!pwCheck.valid) {
+            setStatus({ type: "error", message: pwCheck.error });
+            return;
+        }
         if (!consent) {
             setStatus({ type: "error", message: "Please agree to the Privacy Policy before creating an account." });
             return;
@@ -131,12 +137,13 @@ const Signup = () => {
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm text-slate-600 flex items-center gap-2">
+                        <label htmlFor="signup-password" className="text-sm text-slate-600 flex items-center gap-2">
                             <Lock size={14} />
                             {isHindi ? "पासवर्ड" : "Password"}
                         </label>
                         <div className="relative">
                             <input
+                                id="signup-password"
                                 type={showPassword ? "text" : "password"}
                                 name="password"
                                 value={form.password}
@@ -148,11 +155,31 @@ const Signup = () => {
                             <button
                                 type="button"
                                 onClick={() => setShowPassword((v) => !v)}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
                             >
                                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                         </div>
+                        {(() => {
+                            const pw = evaluatePassword(form.password);
+                            return (
+                                <ul className="text-xs space-y-1 pt-1 text-slate-600">
+                                    <li className={`flex items-center gap-1.5 ${pw.minLengthOk && pw.maxLengthOk ? "text-emerald-700" : ""}`}>
+                                        <Check size={12} className={pw.minLengthOk && pw.maxLengthOk ? "opacity-100" : "opacity-30"} />
+                                        8–128 characters
+                                    </li>
+                                    <li className={`flex items-center gap-1.5 ${pw.hasLetter ? "text-emerald-700" : ""}`}>
+                                        <Check size={12} className={pw.hasLetter ? "opacity-100" : "opacity-30"} />
+                                        At least one letter
+                                    </li>
+                                    <li className={`flex items-center gap-1.5 ${pw.hasNumber ? "text-emerald-700" : ""}`}>
+                                        <Check size={12} className={pw.hasNumber ? "opacity-100" : "opacity-30"} />
+                                        At least one number
+                                    </li>
+                                </ul>
+                            );
+                        })()}
                     </div>
 
                     <ConsentCheckbox

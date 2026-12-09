@@ -115,11 +115,12 @@ const Login = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-slate-600 flex items-center gap-2">
+            <label htmlFor="login-email" className="text-sm text-slate-600 flex items-center gap-2">
               <Mail size={14} />
               {isHindi ? "ईमेल" : "Email"}
             </label>
             <input
+              id="login-email"
               type="text"
               name="email"
               value={form.email}
@@ -131,12 +132,13 @@ const Login = () => {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-slate-600 flex items-center gap-2">
+            <label htmlFor="login-password" className="text-sm text-slate-600 flex items-center gap-2">
               <Lock size={14} />
               {isHindi ? "पासवर्ड" : "Password"}
             </label>
             <div className="relative">
               <input
+                id="login-password"
                 type={showPassword ? "text" : "password"}
                 name="password"
                 value={form.password}
@@ -148,14 +150,25 @@ const Login = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            <div className="flex justify-end">
+              <Link
+                to={loginType === "admin" ? "/forgot-password?type=admin" : "/forgot-password"}
+                className="text-xs text-amber-700 hover:underline font-medium"
+              >
+                {isHindi ? "पासवर्ड भूल गए?" : "Forgot password?"}
+              </Link>
+            </div>
           </div>
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          <div aria-live="polite">
+            {error && <p className="text-xs text-red-500">{error}</p>}
+          </div>
 
           <motion.button
             type="submit"

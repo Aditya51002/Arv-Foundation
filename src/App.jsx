@@ -26,6 +26,8 @@ const Services = lazy(() => import("./pages/Services.jsx"));
 const Newsletter = lazy(() => import("./pages/Newsletter.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
 const Signup = lazy(() => import("./pages/Signup.jsx"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword.jsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 const VerifyCertificate = lazy(() => import("./pages/VerifyCertificate.jsx"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy.jsx"));
 const Terms = lazy(() => import("./pages/Terms.jsx"));
@@ -44,6 +46,7 @@ const AdminContacts = lazy(() => import("./pages/admin/AdminContacts.jsx"));
 const AdminVolunteers = lazy(() => import("./pages/admin/AdminVolunteers.jsx"));
 const AdminSubscribers = lazy(() => import("./pages/admin/AdminSubscribers.jsx"));
 const AdminAuditLog = lazy(() => import("./pages/admin/AdminAuditLog.jsx"));
+const AdminAccount = lazy(() => import("./pages/admin/AdminAccount.jsx"));
 
 const PageFallback = () => (
   <div className="min-h-[50vh] flex items-center justify-center text-sm text-slate-500">
@@ -93,6 +96,8 @@ const AppShell = () => {
             <Route path="/newsletter" element={<Newsletter />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify" element={<VerifyCertificate />} />
             <Route path="/verify/:number" element={<VerifyCertificate />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
@@ -200,6 +205,14 @@ const AppShell = () => {
               element={
                 <AdminProtectedRoute>
                   <AdminAuditLog />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/account"
+              element={
+                <AdminProtectedRoute>
+                  <AdminAccount />
                 </AdminProtectedRoute>
               }
             />
