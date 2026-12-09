@@ -1,22 +1,19 @@
+const env = require("./config/env");
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
-const dotenv = require("dotenv");
 const dns = require("dns");
 const helmet = require("helmet");
 
-dotenv.config();
 const app = express();
 
-const allowedOrigins = new Set([
-  process.env.FRONTEND_URL,
-  "https://arv-foundation.vercel.app",
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-].filter(Boolean));
+// Trust reverse proxy (Render) so rate limiters key off real client IP
+app.set("trust proxy", 1);
+
+const allowedOrigins = new Set(env.frontendUrls);
 
 // Middleware
-app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" })); // Allow images to be viewed cross-origin
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ limit: "2mb", extended: true }));
 app.use(
@@ -25,61 +22,24 @@ app.use(
       if (!origin || allowedOrigins.has(origin)) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      const err = new Error("Not allowed by CORS");
+      err.status = 403;
+      return callback(err);
     },
     credentials: true,
   })
 );
 
-// MongoDB Connection
-const MONGODB_URI = process.env.MONGODB_URI;
-const MONGODB_URI_FALLBACK = process.env.MONGODB_URI_FALLBACK;
-
-// Some networks block SRV lookups used by mongodb+srv. Allow explicit DNS servers.
-const customDnsServers = process.env.MONGODB_DNS_SERVERS
-  ? process.env.MONGODB_DNS_SERVERS.split(",").map((server) => server.trim()).filter(Boolean)
-  : [];
-
-if (customDnsServers.length > 0) {
-  dns.setServers(customDnsServers);
-  console.log("Using custom DNS servers for MongoDB:", customDnsServers.join(", "));
-}
-
-async function connectToMongo() {
-  const baseOptions = {
-    family: 4,
-    serverSelectionTimeoutMS: 10000,
-  };
-
-  try {
-    await mongoose.connect(MONGODB_URI, baseOptions);
-    console.log("MongoDB Connected");
-  } catch (err) {
-    const isSrvLookupError =
-      typeof err.message === "string" && err.message.includes("querySrv");
-
-    if (isSrvLookupError && MONGODB_URI_FALLBACK) {
-      console.warn(
-        "Primary MongoDB URI failed with SRV lookup error. Retrying with MONGODB_URI_FALLBACK..."
-      );
-
-      try {
-        await mongoose.connect(MONGODB_URI_FALLBACK, baseOptions);
-        console.log("MongoDB Connected via fallback URI");
-        return;
-      } catch (fallbackErr) {
-        console.error("MongoDB Fallback Connection Error:", fallbackErr.message);
-      }
-    }
-
-    console.error("MongoDB Connection Error:", err.message);
+// Health check
+app.get("/healthz", (_req, res) => {
+  if (mongoose.connection.readyState === 1) {
+    return res.status(200).json({ status: "ok", db: "connected" });
   }
-}
-
-connectToMongo();
+  return res.status(503).json({ status: "error", db: "disconnected" });
+});
 
 // Global Rate Limiting for all APIs
-const { apiLimiter } = require('./middleware/rateLimiter');
+const { apiLimiter } = require("./middleware/rateLimiter");
 app.use("/api", apiLimiter);
 
 // Routes
@@ -99,39 +59,90 @@ app.use("/api/internship", require("./routes/internship"));
 // Certificate Routes
 app.use("/api/certificates", require("./routes/certificateRoutes"));
 app.use("/api/admin/certificates", require("./routes/adminCertificates"));
-// ADDED: Admin internship applications API route
+// Admin internship applications API route
 app.use("/api/admin/internships", require("./routes/adminInternships"));
-// ADDED: Admin partnership proposals API route
+// Admin partnership proposals API route
 app.use("/api/admin/partnerships", require("./routes/adminPartnerships"));
 app.use("/api/partnerships", require("./routes/partnerships"));
 app.use("/api/sections", require("./routes/sectionRoutes"));
-// ADDED: Admin contributions API route
+// Admin contributions API route
 app.use("/api/admin/contributions", require("./routes/adminContributions"));
 app.use("/api/contributions", require("./routes/contribution.routes"));
-// ADDED: Admin content management API route
+// Admin content management API route
 app.use("/api/admin/content", require("./routes/adminContent"));
-app.use("/api/content", require("./routes/publicContent")); // Added public read endpoint
-app.use("/api/newsletter", require("./routes/newsletter")); // Added newsletter route
+app.use("/api/content", require("./routes/publicContent"));
+app.use("/api/newsletter", require("./routes/newsletter"));
 app.use("/uploads", express.static("uploads"));
 
-// Return JSON for API errors instead of HTML pages (helps frontend fetch handling)
-app.use((err, req, res, next) => {
-  console.error("API error:", err);
+// Global JSON error handler
+app.use((err, req, res, _next) => {
+  let statusCode = err.status || err.statusCode || 500;
+  let message = err.message || "Request failed";
 
-  if (req.originalUrl && req.originalUrl.startsWith("/api/")) {
-    const statusCode = err.status || err.statusCode || 500;
+  if (err.name === "MulterError") {
+    statusCode = 400;
+  } else if (err.name === "ValidationError") {
+    statusCode = 400;
+  } else if (err.name === "CastError") {
+    statusCode = 400;
+    message = "Invalid ID format";
+  }
+
+  if (statusCode >= 500) {
+    console.error("API error:", err);
     return res.status(statusCode).json({
       success: false,
-      message: err.message || "Server error",
-      error: statusCode === 500 ? "Internal Server Error" : "Request failed",
+      message: "Server error",
     });
   }
 
-  return next(err);
+  return res.status(statusCode).json({
+    success: false,
+    message,
+  });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// MongoDB Connection
+if (env.mongodbDnsServers.length > 0) {
+  dns.setServers(env.mongodbDnsServers);
+  console.log("Using custom DNS servers for MongoDB:", env.mongodbDnsServers.join(", "));
+}
+
+async function connectToMongo() {
+  const baseOptions = {
+    family: 4,
+    serverSelectionTimeoutMS: 10000,
+  };
+
+  try {
+    await mongoose.connect(env.mongodbUri, baseOptions);
+    console.log("MongoDB Connected");
+  } catch (err) {
+    const isSrvLookupError =
+      typeof err.message === "string" && err.message.includes("querySrv");
+
+    if (isSrvLookupError && env.mongodbUriFallback) {
+      console.warn(
+        "Primary MongoDB URI failed with SRV lookup error. Retrying with MONGODB_URI_FALLBACK..."
+      );
+
+      try {
+        await mongoose.connect(env.mongodbUriFallback, baseOptions);
+        console.log("MongoDB Connected via fallback URI");
+        return;
+      } catch (fallbackErr) {
+        console.error("MongoDB Fallback Connection Error:", fallbackErr.message);
+      }
+    }
+
+    console.error("MongoDB Connection Error:", err.message);
+    process.exit(1);
+  }
+}
+
+connectToMongo().then(() => {
+  app.listen(env.port, () => console.log(`Server running on port ${env.port}`));
+});
 
 
 

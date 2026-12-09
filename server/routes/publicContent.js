@@ -1,19 +1,18 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const Content = require('../models/Content');
+const Content = require("../models/Content");
+const asyncHandler = require("../utils/asyncHandler");
 
-router.get('/', async (req, res) => {
-  try {
+router.get(
+  "/",
+  asyncHandler(async (req, res) => {
     const docs = await Content.find({}).lean();
     const content = {};
-    docs.forEach(d => {
+    docs.forEach((d) => {
       content[d.key] = { value: d.value, type: d.type };
     });
     res.json({ success: true, content });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: 'Server Error' });
-  }
-});
+  })
+);
 
 module.exports = router;

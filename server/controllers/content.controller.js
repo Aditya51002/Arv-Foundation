@@ -5,7 +5,8 @@
 // ==========================================================
 
 const Content = require("../models/Content");
-const DOMPurify = require('isomorphic-dompurify');
+const DOMPurify = require("isomorphic-dompurify");
+const asyncHandler = require("../utils/asyncHandler");
 
 // Default content from the original data files
 const DEFAULT_CONTENT = {
@@ -363,100 +364,114 @@ const initializeDatabaseIfEmpty = async () => {
 // ========== CONTROLLER FUNCTIONS ==========
 
 // GET /api/admin/content
-const getAllContent = async (req, res) => {
-  try {
-    await initializeDatabaseIfEmpty();
-    const allDocs = await Content.find({});
+const getAllContent = asyncHandler(async (req, res) => {
+  await initializeDatabaseIfEmpty();
+  const allDocs = await Content.find({});
 
-    // Map array into a dictionary object expecting the exact identical structure of the legacy JSON
-    const contentPayload = {};
-    for (let doc of allDocs) {
-      contentPayload[doc.key] = {
-        value: doc.value,
-        type: doc.type,
-        updatedAt: doc.updatedAt
-      };
-    }
-
-    res.json({
-      success: true,
-      content: contentPayload,
-      message: 'Content retrieved successfully'
-    });
-  } catch (error) {
-    console.error('Error getting all content:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to retrieve content',
-      error: error.message
-    });
+  // Map array into a dictionary object expecting the exact identical structure of the legacy JSON
+  const contentPayload = {};
+  for (let doc of allDocs) {
+    contentPayload[doc.key] = {
+      value: doc.value,
+      type: doc.type,
+      updatedAt: doc.updatedAt,
+    };
   }
-};
+
+  res.json({
+    success: true,
+    content: contentPayload,
+    message: "Content retrieved successfully",
+  });
+});
 
 // PUT /api/admin/content/:key
-const updateContent = async (req, res) => {
-  try {
-    const { key } = req.params;
-    let { value, type = 'text' } = req.body;
+const updateContent = asyncHandler(async (req, res) => {
+  const { key } = req.params;
+  let { value, type = "text" } = req.body;
 
-    if (value) {
-      value = DOMPurify.sanitize(value);
-    }
+  if (value) {
+    value = DOMPurify.sanitize(value);
+  }
 
-    if (!key || value === undefined) {
-      return res.status(400).json({
-        success: false,
-        message: 'Content key and value are required'
-      });
-    }
-
-    await Content.findOneAndUpdate(
-      { key: key },
-      { value: value, type: type },
-      { upsert: true, new: true } // Creates it organically if it didn't exist unexpectedly
-    );
-
-    res.json({
-      success: true,
-      message: 'Content updated successfully',
-      data: { key, value, type }
-    });
-  } catch (error) {
-    console.error('Error updating content:', error);
-    res.status(500).json({
+  if (!key || value === undefined) {
+    return res.status(400).json({
       success: false,
-      message: 'Failed to update content',
-      error: error.message
+      message: "Content key and value are required",
     });
   }
-};
+
+  await Content.findOneAndUpdate(
+    { key: key },
+    { value: value, type: type },
+    { upsert: true, new: true }
+  );
+
+  res.json({
+    success: true,
+    message: "Content updated successfully",
+    data: { key, value, type },
+  });
+});
 
 // PUT /api/admin/content/batch
-const batchUpdateContent = async (req, res) => {
-  try {
-    const { updates } = req.body;
+const batchUpdateContent = asyncHandler(async (req, res) => {
+  const { updates } = req.body;
 
-    if (!Array.isArray(updates) || updates.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Updates array is required'
+  if (!Array.isArray(updates) || updates.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Updates array is required",
+    });
+  }
+
+  let updatedCount = 0;
+  const bulkOps = [];
+
+  for (const update of updates) {
+    if (update.contentKey && update.value !== undefined) {
+      const sanitizedValue = DOMPurify.sanitize(update.value);
+      bulkOps.push({
+        updateOne: {
+          filter: { key: update.contentKey },
+          update: { $set: { value: sanitizedValue, type: update.type || "text" } },
+          upsert: true,
+        },
       });
+      updatedCount++;
     }
+  }
 
-    let updatedCount = 0;
+  if (bulkOps.length > 0) {
+    await Content.bulkWrite(bulkOps);
+  }
+
+  res.json({
+    success: true,
+    message: `${updatedCount} content items updated successfully`,
+    updatedCount: updatedCount,
+  });
+});
+
+// POST /api/admin/content/reset[/:page]
+const resetContent = asyncHandler(async (req, res) => {
+  const { page } = req.params;
+
+  if (page) {
+    const pagePrefix = `${page}:`;
+    let resetCount = 0;
     const bulkOps = [];
 
-    for (const update of updates) {
-      if (update.contentKey && update.value !== undefined) {
-        const sanitizedValue = DOMPurify.sanitize(update.value);
+    for (const [key, defaultValue] of Object.entries(DEFAULT_CONTENT)) {
+      if (key.startsWith(pagePrefix)) {
         bulkOps.push({
           updateOne: {
-            filter: { key: update.contentKey },
-            update: { $set: { value: sanitizedValue, type: update.type || 'text' } },
-            upsert: true
-          }
+            filter: { key: key },
+            update: { $set: { value: defaultValue.value, type: defaultValue.type } },
+            upsert: true,
+          },
         });
-        updatedCount++;
+        resetCount++;
       }
     }
 
@@ -466,73 +481,20 @@ const batchUpdateContent = async (req, res) => {
 
     res.json({
       success: true,
-      message: `${updatedCount} content items updated successfully`,
-      updatedCount: updatedCount
+      message: `${resetCount} content items reset for page: ${page}`,
+      resetCount: resetCount,
     });
-  } catch (error) {
-    console.error('Error batch updating content:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to batch update content',
-      error: error.message
-    });
-  }
-};
+  } else {
+    await Content.deleteMany({});
+    await initializeDatabaseIfEmpty();
 
-// POST /api/admin/content/reset[/:page]
-const resetContent = async (req, res) => {
-  try {
-    const { page } = req.params;
-    
-    if (page) {
-      // Reset specific page content
-      const pagePrefix = `${page}:`;
-      let resetCount = 0;
-      const bulkOps = [];
-
-      for (const [key, defaultValue] of Object.entries(DEFAULT_CONTENT)) {
-        if (key.startsWith(pagePrefix)) {
-          bulkOps.push({
-            updateOne: {
-              filter: { key: key },
-              update: { $set: { value: defaultValue.value, type: defaultValue.type } },
-              upsert: true
-            }
-          });
-          resetCount++;
-        }
-      }
-
-      if (bulkOps.length > 0) {
-        await Content.bulkWrite(bulkOps);
-      }
-
-      res.json({
-        success: true,
-        message: `${resetCount} content items reset for page: ${page}`,
-        resetCount: resetCount
-      });
-    } else {
-      // Reset all content to defaults
-      // Rather than a massive iteration, we wipe the collection and trigger the normal re-seed
-      await Content.deleteMany({});
-      await initializeDatabaseIfEmpty();
-
-      res.json({
-        success: true,
-        message: 'All content reset to defaults',
-        resetCount: Object.keys(DEFAULT_CONTENT).length
-      });
-    }
-  } catch (error) {
-    console.error('Error resetting content:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to reset content',
-      error: error.message
+    res.json({
+      success: true,
+      message: "All content reset to defaults",
+      resetCount: Object.keys(DEFAULT_CONTENT).length,
     });
   }
-};
+});
 
 module.exports = {
   getAllContent,

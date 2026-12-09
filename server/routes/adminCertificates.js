@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const CertificateRequest = require("../models/CertificateRequest");
 const protectAdmin = require("../middleware/adminMiddleware");
+const asyncHandler = require("../utils/asyncHandler");
 
 // Apply admin protection to all routes in this file
 router.use(protectAdmin);
@@ -25,23 +26,23 @@ async function generateCertificateNumber() {
 }
 
 // ── GET /api/admin/certificates ────────────────────────────────────────────
-router.get("/", async (req, res) => {
-  try {
+router.get(
+  "/",
+  asyncHandler(async (req, res) => {
     const requests = await CertificateRequest.find().sort({ createdAt: -1 });
     res.json(requests);
-  } catch (err) {
-    res.status(500).json({ message: "Server error", error: err.message });
-  }
-});
+  })
+);
 
 // ── PATCH /api/admin/certificates/:id/status ──────────────────────────────
-router.patch("/:id/status", async (req, res) => {
-  try {
+router.patch(
+  "/:id/status",
+  asyncHandler(async (req, res) => {
     const { status, placeOfIssue, signatoryName, signatoryDesignation } =
       req.body;
 
     if (!["pending", "approved", "rejected"].includes(status)) {
-      return res.status(400).json({ message: "Invalid status value" });
+      return res.status(400).json({ success: false, message: "Invalid status value" });
     }
 
     // Build the update incrementally so we never overwrite existing cert data
@@ -53,7 +54,7 @@ router.patch("/:id/status", async (req, res) => {
       if (!existing) {
         return res
           .status(404)
-          .json({ message: "Certificate request not found" });
+          .json({ success: false, message: "Certificate request not found" });
       }
 
       // Only set issuedAt and certificateNumber on first approval
@@ -85,31 +86,27 @@ router.patch("/:id/status", async (req, res) => {
     if (!updatedRequest) {
       return res
         .status(404)
-        .json({ message: "Certificate request not found" });
+        .json({ success: false, message: "Certificate request not found" });
     }
 
     res.json(updatedRequest);
-  } catch (err) {
-    console.error("Admin cert status update error:", err.message);
-    res.status(500).json({ message: "Server error", error: err.message });
-  }
-});
+  })
+);
 
 // ── DELETE /api/admin/certificates/:id ────────────────────────────────────
-router.delete("/:id", async (req, res) => {
-  try {
+router.delete(
+  "/:id",
+  asyncHandler(async (req, res) => {
     const deletedRequest = await CertificateRequest.findByIdAndDelete(
       req.params.id
     );
     if (!deletedRequest) {
       return res
         .status(404)
-        .json({ message: "Certificate request not found" });
+        .json({ success: false, message: "Certificate request not found" });
     }
     res.json({ message: "Request deleted successfully" });
-  } catch (err) {
-    res.status(500).json({ message: "Server error", error: err.message });
-  }
-});
+  })
+);
 
 module.exports = router;

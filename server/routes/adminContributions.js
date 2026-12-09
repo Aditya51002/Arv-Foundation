@@ -2,15 +2,15 @@
 const router = express.Router();
 const Contribution = require("../models/Contribution");
 const protectAdmin = require("../middleware/adminMiddleware");
+const asyncHandler = require("../utils/asyncHandler");
 
-// ADDED: New admin API to fetch contribution submissions
 // GET /api/admin/contributions
-router.get("/", protectAdmin, async (_req, res) => {
-  try {
-    // ADDED: Pull latest records from Contribution schema
+router.get(
+  "/",
+  protectAdmin,
+  asyncHandler(async (_req, res) => {
     const contributions = await Contribution.find().sort({ createdAt: -1 });
 
-    // ADDED: Normalize DB fields to match AdminContributions.jsx UI keys
     const data = contributions.map((c) => ({
       _id: c._id,
       fullName: c.name,
@@ -24,11 +24,7 @@ router.get("/", protectAdmin, async (_req, res) => {
     }));
 
     return res.status(200).json(data);
-  } catch (err) {
-    return res.status(500).json({
-      message: err.message || "Failed to fetch contributions",
-    });
-  }
-});
+  })
+);
 
 module.exports = router;

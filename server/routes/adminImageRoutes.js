@@ -3,27 +3,30 @@ const router = express.Router();
 const Image = require("../models/Image");
 const protectAdmin = require("../middleware/adminMiddleware");
 const { uploadImage } = require("../middleware/uploadMiddleware");
+const asyncHandler = require("../utils/asyncHandler");
 
 // GET all images (admin)
-router.get("/", protectAdmin, async (req, res) => {
-  try {
+router.get(
+  "/",
+  protectAdmin,
+  asyncHandler(async (req, res) => {
     const images = await Image.find().sort({ createdAt: -1 });
     res.json(images);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
+  })
+);
 
 // POST upload images
-router.post("/", protectAdmin, uploadImage.array("images", 20), async (req, res) => {
-  try {
+router.post(
+  "/",
+  protectAdmin,
+  uploadImage.array("images", 20),
+  asyncHandler(async (req, res) => {
     if (!req.files || req.files.length === 0) {
-       return res.status(400).json({ message: "No images provided" });
+      return res.status(400).json({ success: false, message: "No images provided" });
     }
-    
-    // Map uploaded multer files (Cloudinary urls) to our Document structure
-    const imageDocs = req.files.map(file => ({
-      url: file.path, 
+
+    const imageDocs = req.files.map((file) => ({
+      url: file.path,
       filename: file.filename, // public_id from Cloudinary
       size: file.size,
       title: file.originalname.replace(/\.[^/.]+$/, ""),
@@ -31,30 +34,28 @@ router.post("/", protectAdmin, uploadImage.array("images", 20), async (req, res)
 
     const savedImages = await Image.insertMany(imageDocs);
     res.status(201).json(savedImages);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
+  })
+);
+
 // DELETE image
-router.delete("/:id", protectAdmin, async (req, res) => {
-  try {
+router.delete(
+  "/:id",
+  protectAdmin,
+  asyncHandler(async (req, res) => {
     await Image.findByIdAndDelete(req.params.id);
     res.json({ message: "Image deleted" });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
+  })
+);
 
 // UPDATE placement
-router.patch("/:id/placement", protectAdmin, async (req, res) => {
-  try {
+router.patch(
+  "/:id/placement",
+  protectAdmin,
+  asyncHandler(async (req, res) => {
     const { placement } = req.body;
 
     if (placement) {
-      await Image.updateMany(
-        { placement },
-        { $set: { placement: null } }
-      );
+      await Image.updateMany({ placement }, { $set: { placement: null } });
     }
 
     const image = await Image.findByIdAndUpdate(
@@ -63,10 +64,12 @@ router.patch("/:id/placement", protectAdmin, async (req, res) => {
       { new: true }
     );
 
+    if (!image) {
+      return res.status(404).json({ success: false, message: "Image not found" });
+    }
+
     res.json(image);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
+  })
+);
 
 module.exports = router;

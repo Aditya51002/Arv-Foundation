@@ -3,6 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require("express-validator");
 const CertificateRequest = require("../models/CertificateRequest");
 const protectUser = require("../middleware/authMiddleware");
+const asyncHandler = require("../utils/asyncHandler");
 
 // ── Validation chain for certificate request ───────────────────────────────
 const certificateRequestValidators = [
@@ -60,66 +61,61 @@ router.post(
   "/request",
   protectUser,
   certificateRequestValidators,
-  async (req, res) => {
+  asyncHandler(async (req, res) => {
     // Return clean 400 with first validation error — never let a ValidationError
     // bubble into a raw 500.
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({
+        success: false,
         message: errors.array()[0].msg,
         errors: errors.array(),
       });
     }
 
-    try {
-      const {
-        userName,
-        email,
-        certificateType,
-        role,
-        programName,
-        durationStart,
-        durationEnd,
-        description,
-      } = req.body;
+    const {
+      userName,
+      email,
+      certificateType,
+      role,
+      programName,
+      durationStart,
+      durationEnd,
+      description,
+    } = req.body;
 
-      const newRequest = new CertificateRequest({
-        user: req.user.id,
-        userName,
-        email,
-        certificateType,
-        role,
-        programName,
-        durationStart: new Date(durationStart),
-        durationEnd: new Date(durationEnd),
-        description,
-        // status defaults to "pending"
-      });
+    const newRequest = new CertificateRequest({
+      user: req.user.id,
+      userName,
+      email,
+      certificateType,
+      role,
+      programName,
+      durationStart: new Date(durationStart),
+      durationEnd: new Date(durationEnd),
+      description,
+      // status defaults to "pending"
+    });
 
-      await newRequest.save();
+    await newRequest.save();
 
-      res.status(201).json({
-        message: "Certificate request submitted successfully",
-        data: newRequest,
-      });
-    } catch (err) {
-      console.error("Certificate request error:", err.message);
-      res.status(500).json({ message: "Server error", error: err.message });
-    }
-  }
+    res.status(201).json({
+      message: "Certificate request submitted successfully",
+      data: newRequest,
+    });
+  })
 );
 
 // ── GET /api/certificates/my-requests ─────────────────────────────────────
-router.get("/my-requests", protectUser, async (req, res) => {
-  try {
+router.get(
+  "/my-requests",
+  protectUser,
+  asyncHandler(async (req, res) => {
     const requests = await CertificateRequest.find({ user: req.user.id }).sort({
       createdAt: -1,
     });
     res.json(requests);
-  } catch (err) {
-    console.error("Fetch my-requests error:", err.message);
-    res.status(500).json({ message: "Server error", error: err.message });
-  }
-});
+  })
+);
 
 module.exports = router;
