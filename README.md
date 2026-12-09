@@ -140,6 +140,9 @@ Before cutting over to live traffic (`NODE_ENV=production`), verify each of the 
 - **GitHub Repository Settings (human action required):**
   - Enable **Branch protection** on `main` (require pull request before merging, require status checks to pass including `lint-build-and-test` and `secret-scan`, disallow direct pushes).
   - Enable **Secret scanning** and **Push protection** in GitHub Repository → **Settings → Code security & analysis**.
+- **Content Security Policy (`vercel.json`):**
+  - Security headers (`Content-Security-Policy-Report-Only`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) are configured in [`vercel.json`](vercel.json).
+  - Update `connect-src` in `vercel.json` to your exact production Render API origin once provisioned, and switch `Content-Security-Policy-Report-Only` to enforced `Content-Security-Policy` after running 1 week in production with zero violations.
 
 ## Project Structure
 
