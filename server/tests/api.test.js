@@ -71,6 +71,16 @@ const { uploadImage } = require("../middleware/uploadMiddleware");
 
 const flushAsyncMail = () => new Promise((resolve) => setImmediate(resolve));
 
+const waitForEmailStatus = async (Model, query, expectedStatus) => {
+  const deadline = Date.now() + 1500;
+  while (Date.now() < deadline) {
+    const doc = await Model.findOne(query).sort({ createdAt: -1 }).lean();
+    if (doc && doc.emailStatus === expectedStatus) return doc;
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  return Model.findOne(query).sort({ createdAt: -1 }).lean();
+};
+
 let mongoServer;
 let adminToken;
 let userToken;
@@ -817,5 +827,38 @@ describe("Caching & Cache-Control", () => {
       .set("Authorization", `Bearer ${adminToken}`);
     expect(adminRes.status).toBe(200);
     expect(adminRes.headers["cache-control"]).toBe("no-store");
+  });
+});
+
+describe("Email Delivery Status & Tracking", () => {
+  it("still returns 201 and marks emailStatus='failed' when mailer rejects", async () => {
+    mockSendMail.mockRejectedValueOnce(new Error("SMTP blocked"));
+    const res = await request(app).post("/api/contact").send({
+      name: "Mailer Fail User",
+      email: "failmail@test.org",
+      phone: "9999999999",
+      message: "Checking fallback tracking",
+    });
+    expect(res.status).toBe(201);
+
+    const saved = await waitForEmailStatus(Contact, { email: "failmail@test.org" }, "failed");
+    expect(saved).toBeTruthy();
+    expect(saved.emailStatus).toBe("failed");
+    expect(saved.emailError).toContain("SMTP blocked");
+  });
+
+  it("marks emailStatus='sent' when mailer succeeds", async () => {
+    const res = await request(app).post("/api/contact").send({
+      name: "Mailer Ok User",
+      email: "okmail@test.org",
+      phone: "9999999999",
+      message: "Checking sent status",
+    });
+    expect(res.status).toBe(201);
+
+    const saved = await waitForEmailStatus(Contact, { email: "okmail@test.org" }, "sent");
+    expect(saved).toBeTruthy();
+    expect(saved.emailStatus).toBe("sent");
+    expect(saved.emailError).toBeNull();
   });
 });

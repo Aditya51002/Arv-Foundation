@@ -28,6 +28,8 @@ router.get(
       duration: p.duration,
       expectedScale: p.capacity,
       status: p.status || "new",
+      emailStatus: p.emailStatus || "pending",
+      emailError: p.emailError || null,
       createdAt: p.createdAt,
     }));
 

@@ -11,6 +11,15 @@ const ContributionSchema = new mongoose.Schema({
     enum: ["pending", "contacted", "completed"],
     default: "pending",
   },
+  emailStatus: {
+    type: String,
+    enum: ["pending", "sent", "failed"],
+    default: "pending",
+  },
+  emailError: {
+    type: String,
+    default: null,
+  },
   createdAt: { type: Date, default: Date.now }
 });
 

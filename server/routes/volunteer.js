@@ -37,7 +37,7 @@ router.post(
       message: "Volunteer submitted successfully.",
     });
 
-    void sendVolunteerEmails({ name, email, message });
+    void sendVolunteerEmails({ name, email, message, docId: volunteer._id, model: Volunteer });
   })
 );
 

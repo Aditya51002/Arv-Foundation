@@ -25,6 +25,8 @@ router.get(
       types: Array.isArray(c.types) ? c.types : [],
       date: c.createdAt,
       status: c.status || "pending",
+      emailStatus: c.emailStatus || "pending",
+      emailError: c.emailError || null,
     }));
 
     return res.status(200).json({ items, total, page, limit });

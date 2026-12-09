@@ -15,6 +15,8 @@ const internshipSchema = new mongoose.Schema(
     areasOfInterest: { type: [String], required: true },
     resume: { type: String }, // Stores Cloudinary URL
     resumePublicId: { type: String, default: null },
+    emailStatus: { type: String, enum: ["pending", "sent", "failed"], default: "pending" },
+    emailError: { type: String, default: null },
   },
   { timestamps: true }
 );

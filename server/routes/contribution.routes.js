@@ -36,7 +36,15 @@ router.post(
       message: "Contribution recorded successfully.",
     });
 
-    void sendContributionEmails({ name, email, phone, message, types });
+    void sendContributionEmails({
+      name,
+      email,
+      phone,
+      message,
+      types,
+      docId: newEntry._id,
+      model: Contribution,
+    });
   })
 );
 

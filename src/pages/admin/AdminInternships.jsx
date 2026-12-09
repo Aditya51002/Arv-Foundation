@@ -9,6 +9,7 @@ import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
+import EmailFailedBadge from "../../components/EmailFailedBadge.jsx";
 import { api } from "../../utils/apiClient.js";
 import {
   Trash2,
@@ -191,7 +192,10 @@ const AdminInternships = () => {
                           className="border-b border-slate-200 hover:bg-white/[0.03] transition"
                         >
                           <td className="px-4 py-3 text-slate-800 font-medium whitespace-nowrap">
-                            {item.fullName}
+                            <div className="flex items-center gap-2">
+                              <span>{item.fullName}</span>
+                              <EmailFailedBadge emailStatus={item.emailStatus} emailError={item.emailError} />
+                            </div>
                           </td>
                           <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
                             {item.email}
@@ -264,8 +268,9 @@ const AdminInternships = () => {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <p className="font-semibold text-slate-800">
-                              {item.fullName}
+                            <p className="font-semibold text-slate-800 flex items-center gap-2 flex-wrap">
+                              <span>{item.fullName}</span>
+                              <EmailFailedBadge emailStatus={item.emailStatus} emailError={item.emailError} />
                             </p>
                             <p className="text-xs text-slate-500">{item.email}</p>
                           </div>

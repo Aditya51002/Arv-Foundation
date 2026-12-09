@@ -60,6 +60,8 @@ router.post(
       offerDetails,
       duration,
       capacity,
+      docId: proposal._id,
+      model: PartnershipProposal,
     });
   })
 );

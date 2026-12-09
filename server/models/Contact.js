@@ -31,6 +31,17 @@ const contactSchema = new mongoose.Schema({
     default: "new"
   },
 
+  emailStatus: {
+    type: String,
+    enum: ["pending", "sent", "failed"],
+    default: "pending"
+  },
+
+  emailError: {
+    type: String,
+    default: null
+  },
+
   createdAt: {
     type: Date,
     default: Date.now

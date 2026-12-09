@@ -18,6 +18,15 @@ const volunteerSchema = new mongoose.Schema(
       enum: ["new", "contacted", "closed"],
       default: "new",
     },
+    emailStatus: {
+      type: String,
+      enum: ["pending", "sent", "failed"],
+      default: "pending",
+    },
+    emailError: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true }
 );

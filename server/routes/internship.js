@@ -85,6 +85,8 @@ router.post(
       fullName: newApplication.fullName,
       email: newApplication.email,
       resumeUrl,
+      docId: newApplication._id,
+      model: InternshipApplication,
     });
   })
 );

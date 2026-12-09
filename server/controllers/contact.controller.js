@@ -26,5 +26,5 @@ exports.createContact = asyncHandler(async (req, res) => {
   });
 
   // Fire & forget after sending HTTP response
-  void sendContactConfirmation({ name, email });
+  void sendContactConfirmation({ name, email, docId: contact._id, model: Contact });
 });

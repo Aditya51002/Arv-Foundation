@@ -32,6 +32,8 @@ router.get(
       availability: app.availability,
       resumeUrl: app.resume,
       appliedDate: app.createdAt,
+      emailStatus: app.emailStatus || "pending",
+      emailError: app.emailError || null,
     }));
 
     return res.status(200).json({ items, total, page, limit });

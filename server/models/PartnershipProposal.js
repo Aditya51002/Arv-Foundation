@@ -11,6 +11,8 @@ const partnershipSchema = new mongoose.Schema({
   capacity: { type: String },
   partnershipTypes: { type: [String], required: true },
   status: { type: String, enum: ['new', 'active', 'inactive'], default: 'new' },
+  emailStatus: { type: String, enum: ['pending', 'sent', 'failed'], default: 'pending' },
+  emailError: { type: String, default: null },
   createdAt: { type: Date, default: Date.now }
 });
 

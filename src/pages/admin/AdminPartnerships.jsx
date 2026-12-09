@@ -9,6 +9,7 @@ import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
+import EmailFailedBadge from "../../components/EmailFailedBadge.jsx";
 import { api } from "../../utils/apiClient.js";
 import {
   Search,
@@ -234,6 +235,7 @@ const AdminPartnerships = () => {
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <StatusBadge status={partner.status} />
+                      <EmailFailedBadge emailStatus={partner.emailStatus} emailError={partner.emailError} />
                       <select
                         aria-label={`Update status for ${partner.organizationName}`}
                         value={partner.status || "new"}

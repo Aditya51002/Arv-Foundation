@@ -84,6 +84,8 @@ Configure every environment variable from [`server/.env.example`](server/.env.ex
   - `ADMIN_JWT_SECRET`: must be distinct from `JWT_SECRET` (admins and users use separate signing secrets).
   - `FRONTEND_URLS`: comma-separated list of deployed frontend origins allowed by CORS (e.g., `https://arv-foundation.vercel.app`).
   - `ADMIN_EMAIL`: recipient address for admin form notifications.
+  - `EMAIL_USER`: must be an **organisation-owned email account**, not a personal inbox.
+  - `BREVO_API_KEY`: optional Brevo transactional HTTP API key (300 free emails/day); when set, outbound mail uses `https://api.brevo.com/v3/smtp/email` over HTTPS so SMTP port blocks on free hosts do not block delivery.
   - `API_PUBLIC_URL`: public URL of the Render backend (e.g., `https://arv-foundation-backend.onrender.com`), used to build newsletter unsubscribe links pointing directly at the API rather than the frontend.
   - `UNSUBSCRIBE_SECRET`: dedicated HMAC secret for newsletter unsubscribe links so rotating `JWT_SECRET` does not invalidate previously sent unsubscribe links.
   - Optional: `PORT`, `MONGODB_URI_FALLBACK`, `MONGODB_DNS_SERVERS`, `USER_JWT_EXPIRES`, `ADMIN_JWT_EXPIRES`.

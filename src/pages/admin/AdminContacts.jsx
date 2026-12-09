@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
+import EmailFailedBadge from "../../components/EmailFailedBadge.jsx";
 import { api } from "../../utils/apiClient.js";
 import { Trash2, Search, Loader2, AlertCircle, Inbox, X } from "lucide-react";
 
@@ -214,6 +215,7 @@ const AdminContacts = () => {
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2">
                               <StatusBadge status={item.status} />
+                              <EmailFailedBadge emailStatus={item.emailStatus} emailError={item.emailError} />
                               <select
                                 aria-label={`Update status for ${item.name}`}
                                 value={item.status || "new"}
@@ -247,7 +249,10 @@ const AdminContacts = () => {
                             <p className="font-semibold text-slate-800">{item.name}</p>
                             <p className="text-xs text-slate-500">{item.email}</p>
                           </div>
-                          <StatusBadge status={item.status} />
+                          <div className="flex items-center gap-2">
+                            <StatusBadge status={item.status} />
+                            <EmailFailedBadge emailStatus={item.emailStatus} emailError={item.emailError} />
+                          </div>
                         </div>
                         <p className="text-xs text-slate-500">Phone: {item.phone || "—"}</p>
                         <p className="text-xs text-slate-600">{item.message}</p>

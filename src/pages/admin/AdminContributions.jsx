@@ -9,6 +9,7 @@ import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
+import EmailFailedBadge from "../../components/EmailFailedBadge.jsx";
 import { api } from "../../utils/apiClient.js";
 import {
   Search,
@@ -241,6 +242,7 @@ const AdminContributions = () => {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <StatusBadge status={item.status} />
+                            <EmailFailedBadge emailStatus={item.emailStatus} emailError={item.emailError} />
                             <select
                               aria-label={`Update status for ${item.fullName}`}
                               value={item.status || "pending"}
@@ -270,7 +272,10 @@ const AdminContributions = () => {
                           <p className="font-semibold text-slate-800">{item.fullName}</p>
                           <p className="text-xs text-slate-500">{item.email}</p>
                         </div>
-                        <StatusBadge status={item.status} />
+                        <div className="flex items-center gap-2">
+                          <StatusBadge status={item.status} />
+                          <EmailFailedBadge emailStatus={item.emailStatus} emailError={item.emailError} />
+                        </div>
                       </div>
                       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-500">
                         <span>Phone: {item.phone}</span>
