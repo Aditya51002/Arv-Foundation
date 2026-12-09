@@ -57,6 +57,7 @@ const app = require("../app");
 const Admin = require("../models/Admin");
 const User = require("../models/User");
 const CertificateRequest = require("../models/CertificateRequest");
+const Counter = require("../models/Counter");
 const ImageModel = require("../models/Image");
 const Contact = require("../models/Contact");
 const Volunteer = require("../models/Volunteer");
@@ -362,7 +363,52 @@ describe("Placement Regex Escaping & Image Cleanup", () => {
 });
 
 describe("Certificate Numbers Under 20 Parallel Approvals", () => {
+  it("continues counter from highest existing ARV/YYYY/NNNN when no Counter doc exists", async () => {
+    const year = new Date().getFullYear();
+    await CertificateRequest.deleteMany({});
+    await Counter.deleteMany({});
+
+    await CertificateRequest.insertMany(
+      [1, 2, 3].map((n) => ({
+        user: testUser._id,
+        userName: `Legacy ${n}`,
+        email: `legacy${n}@test.org`,
+        certificateType: "volunteering",
+        role: "Volunteer",
+        programName: "Legacy Drive",
+        durationStart: new Date("2026-01-01"),
+        durationEnd: new Date("2026-02-01"),
+        description: "Legacy approved cert",
+        status: "approved",
+        certificateNumber: `ARV/${year}/${String(n).padStart(4, "0")}`,
+        issuedAt: new Date(),
+      }))
+    );
+
+    const pending = await CertificateRequest.create({
+      user: testUser._id,
+      userName: "Next Recipient",
+      email: "next@test.org",
+      certificateType: "volunteering",
+      role: "Volunteer",
+      programName: "Clean Sangam",
+      durationStart: new Date("2026-01-01"),
+      durationEnd: new Date("2026-02-01"),
+      description: "Participated in cleanliness drive",
+    });
+
+    const res = await request(app)
+      .patch(`/api/admin/certificates/${pending._id}/status`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ status: "approved" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.certificateNumber).toBe(`ARV/${year}/0004`);
+  });
+
   it("generates 20 unique sequential ARV/YYYY/NNNN numbers under concurrent approvals", async () => {
+    await CertificateRequest.deleteMany({});
+    await Counter.deleteMany({});
     const docs = await CertificateRequest.insertMany(
       Array.from({ length: 20 }, (_, i) => ({
         user: testUser._id,

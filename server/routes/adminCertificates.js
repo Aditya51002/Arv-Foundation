@@ -13,6 +13,38 @@ router.use(protectAdmin);
 async function generateCertificateNumber() {
   const year = new Date().getFullYear();
   const counterId = `cert-${year}`;
+  const existingCounter = await Counter.findById(counterId).lean();
+
+  if (!existingCounter) {
+    const highest = await CertificateRequest.findOne({
+      certificateNumber: { $regex: `^ARV/${year}/` },
+    })
+      .sort({ certificateNumber: -1 })
+      .select("certificateNumber")
+      .lean();
+
+    let start = 0;
+    if (highest && highest.certificateNumber) {
+      const seqPart = highest.certificateNumber.split("/")[2];
+      const parsed = Number.parseInt(seqPart, 10);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        start = parsed;
+      }
+    }
+
+    try {
+      await Counter.updateOne(
+        { _id: counterId },
+        { $setOnInsert: { seq: start } },
+        { upsert: true }
+      );
+    } catch (err) {
+      if (err.code !== 11000) {
+        throw err;
+      }
+    }
+  }
+
   const counter = await Counter.findOneAndUpdate(
     { _id: counterId },
     { $inc: { seq: 1 } },
