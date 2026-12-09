@@ -181,4 +181,63 @@ test.describe.serial("ARV Foundation Launch Smoke Tests", () => {
     await expect(main.getByText(TEST_USER.username)).toBeVisible();
     await expect(main.getByText("Sangam Cleanliness Drive")).toBeVisible();
   });
+
+  test("6. User requests password reset, follows mocked link, resets password, and logs in", async ({ page }) => {
+    const newPassword = "E2eNewPassword9";
+    await page.goto("/login");
+    const main = page.locator("main");
+
+    await main.getByRole("link", { name: /forgot password/i }).click();
+    await page.waitForURL("**/forgot-password");
+
+    await main.locator("#forgot-email").fill(TEST_USER.email);
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes("/api/auth/forgot-password") && res.status() === 200
+      ),
+      main.getByRole("button", { name: /send reset link/i }).click(),
+    ]);
+
+    await expect(main.getByText(/If an account exists for that email/i)).toBeVisible();
+
+    const emailsRes = await page.request.get("http://127.0.0.1:5055/__e2e/emails");
+    expect(emailsRes.status()).toBe(200);
+    const { items } = await emailsRes.json();
+    const resetEmail = [...items]
+      .reverse()
+      .find((m) => m.to === TEST_USER.email && /reset-password\?token=/.test(m.html || ""));
+    expect(resetEmail).toBeTruthy();
+
+    const urlMatch = resetEmail.html.match(/href="([^"]*\/reset-password\?token=[a-f0-9]{64})"/);
+    expect(urlMatch).toBeTruthy();
+    const resetUrl = new URL(urlMatch[1]);
+
+    await page.goto(`${resetUrl.pathname}${resetUrl.search}`);
+    // Verify token was stripped from the URL bar
+    await page.waitForFunction(() => !window.location.search.includes("token="));
+
+    await main.locator("#reset-new-password").fill(newPassword);
+    await main.locator("#reset-confirm-password").fill(newPassword);
+
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes("/api/auth/reset-password") && res.status() === 200
+      ),
+      main.getByRole("button", { name: /^reset password$/i }).click(),
+    ]);
+
+    await expect(main.getByText(/Password updated/i)).toBeVisible();
+    await page.waitForURL("**/login", { timeout: 10000 });
+
+    await main.locator('input[name="email"]').fill(TEST_USER.email);
+    await main.locator('input[name="password"]').fill(newPassword);
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes("/api/auth/login") && res.status() === 200
+      ),
+      main.getByRole("button", { name: /^sign in$/i }).click(),
+    ]);
+
+    await page.waitForURL("**/", { timeout: 10000 });
+  });
 });

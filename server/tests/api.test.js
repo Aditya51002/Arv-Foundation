@@ -1216,3 +1216,482 @@ describe("Environment Separation & Safe Content Seeding", () => {
     expect(good.errors).toEqual([]);
   });
 });
+
+describe("Password Reset & Change", () => {
+  const { spawnSync } = require("node:child_process");
+  const path = require("node:path");
+  const { hashToken } = require("../utils/resetToken");
+
+  it("1. forgot-password returns identical status and body for existing and unknown email and mails only existing", async () => {
+    const user = await User.create({
+      username: "Reset User One",
+      email: "resetone@test.org",
+      phone: "9876543211",
+      password: "Password123",
+    });
+
+    const resExisting = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: "resetone@test.org" });
+
+    const callsAfterExisting = mockSendMail.mock.calls.length;
+    expect(callsAfterExisting).toBe(1);
+
+    mockSendMail.mockClear();
+
+    const resUnknown = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: "does-not-exist@test.org" });
+
+    expect(resExisting.status).toBe(200);
+    expect(resUnknown.status).toBe(resExisting.status);
+    expect(resUnknown.body).toEqual(resExisting.body);
+    expect(mockSendMail).not.toHaveBeenCalled();
+
+    await User.deleteOne({ _id: user._id });
+  });
+
+  it("2. stored resetTokenHash differs from email token and matches hashToken(token)", async () => {
+    const user = await User.create({
+      username: "Reset User Two",
+      email: "resettwo@test.org",
+      phone: "9876543212",
+      password: "Password123",
+    });
+
+    const res = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: "resettwo@test.org" });
+    expect(res.status).toBe(200);
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+
+    const html = mockSendMail.mock.calls[0][0].html;
+    const match = html.match(/token=([a-f0-9]{64})/);
+    expect(match).toBeTruthy();
+    const rawToken = match[1];
+
+    const updated = await User.findById(user._id).select("+resetTokenHash +resetTokenExpires").lean();
+    expect(updated.resetTokenHash).toBeTruthy();
+    expect(updated.resetTokenHash).not.toBe(rawToken);
+    expect(updated.resetTokenHash).toBe(hashToken(rawToken));
+
+    await User.deleteOne({ _id: user._id });
+  });
+
+  it("3 & 4. reset with valid token changes password and rejects reuse on second attempt", async () => {
+    const user = await User.create({
+      username: "Reset User Three",
+      email: "resetthree@test.org",
+      phone: "9876543213",
+      password: "OldPassword1",
+    });
+
+    await request(app).post("/api/auth/forgot-password").send({ email: "resetthree@test.org" });
+    const rawToken = mockSendMail.mock.calls[0][0].html.match(/token=([a-f0-9]{64})/)[1];
+
+    const resetRes = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: rawToken, password: "NewPassword9" });
+    expect(resetRes.status).toBe(200);
+
+    const oldLogin = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "resetthree@test.org", password: "OldPassword1" });
+    expect(oldLogin.status).toBe(400);
+
+    const newLogin = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "resetthree@test.org", password: "NewPassword9" });
+    expect(newLogin.status).toBe(200);
+
+    const reuseRes = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: rawToken, password: "AnotherPassword9" });
+    expect(reuseRes.status).toBe(400);
+
+    await User.deleteOne({ _id: user._id });
+  });
+
+  it("5. rejects an expired reset token with 400", async () => {
+    const user = await User.create({
+      username: "Expired Token User",
+      email: "expired@test.org",
+      phone: "9876543214",
+      password: "Password123",
+    });
+
+    await request(app).post("/api/auth/forgot-password").send({ email: "expired@test.org" });
+    const rawToken = mockSendMail.mock.calls[0][0].html.match(/token=([a-f0-9]{64})/)[1];
+
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { resetTokenExpires: new Date(Date.now() - 60 * 1000) } }
+    );
+
+    const expiredRes = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: rawToken, password: "NewPassword1" });
+    expect(expiredRes.status).toBe(400);
+
+    await User.deleteOne({ _id: user._id });
+  });
+
+  it("6. rejects malformed token without querying User/Admin findOneAndUpdate", async () => {
+    const userSpy = jest.spyOn(User, "findOneAndUpdate");
+    const adminSpy = jest.spyOn(Admin, "findOneAndUpdate");
+    try {
+      const badUserRes = await request(app)
+        .post("/api/auth/reset-password")
+        .send({ token: "not-a-valid-hex-token", password: "NewPassword1" });
+      expect(badUserRes.status).toBe(400);
+      expect(userSpy).not.toHaveBeenCalled();
+
+      const badAdminRes = await request(app)
+        .post("/api/admin/reset-password")
+        .send({ token: "Z".repeat(64), password: "NewPassword1" });
+      expect(badAdminRes.status).toBe(400);
+      expect(adminSpy).not.toHaveBeenCalled();
+    } finally {
+      userSpy.mockRestore();
+      adminSpy.mockRestore();
+    }
+  });
+
+  it("7. revokes pre-reset login tokens via tokenVersion bump for both users and admins", async () => {
+    const user = await User.create({
+      username: "Revoke Reset User",
+      email: "revoker@test.org",
+      phone: "9876543215",
+      password: "Password123",
+    });
+    const tempAdmin = await Admin.create({
+      username: "revokeresetadmin",
+      email: "revokeradmin@test.org",
+      password: "AdminPassword1",
+      role: "editor",
+    });
+
+    const userLogin = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "revoker@test.org", password: "Password123" });
+    const adminLogin = await request(app)
+      .post("/api/admin/login")
+      .send({ email: "revokeradmin@test.org", password: "AdminPassword1" });
+
+    mockSendMail.mockClear();
+    await request(app).post("/api/auth/forgot-password").send({ email: "revoker@test.org" });
+    const userTokenReset = mockSendMail.mock.calls[0][0].html.match(/token=([a-f0-9]{64})/)[1];
+    await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: userTokenReset, password: "Password456" });
+
+    const oldUserMe = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${userLogin.body.token}`);
+    expect(oldUserMe.status).toBe(401);
+
+    mockSendMail.mockClear();
+    await request(app).post("/api/admin/forgot-password").send({ email: "revokeradmin@test.org" });
+    const adminTokenReset = mockSendMail.mock.calls[0][0].html.match(/token=([a-f0-9]{64})/)[1];
+    await request(app)
+      .post("/api/admin/reset-password")
+      .send({ token: adminTokenReset, password: "AdminPassword2" });
+
+    const oldAdminMe = await request(app)
+      .get("/api/admin/me")
+      .set("Authorization", `Bearer ${adminLogin.body.token}`);
+    expect(oldAdminMe.status).toBe(401);
+
+    await User.deleteOne({ _id: user._id });
+    await Admin.deleteOne({ _id: tempAdmin._id });
+  });
+
+  it("8. two parallel reset requests with the same token succeed for exactly one", async () => {
+    const user = await User.create({
+      username: "Parallel Reset User",
+      email: "parallelreset@test.org",
+      phone: "9876543216",
+      password: "Password123",
+    });
+
+    await request(app).post("/api/auth/forgot-password").send({ email: "parallelreset@test.org" });
+    const rawToken = mockSendMail.mock.calls[0][0].html.match(/token=([a-f0-9]{64})/)[1];
+
+    const [r1, r2] = await Promise.all([
+      request(app)
+        .post("/api/auth/reset-password")
+        .send({ token: rawToken, password: "ParallelPassword1" }),
+      request(app)
+        .post("/api/auth/reset-password")
+        .send({ token: rawToken, password: "ParallelPassword2" }),
+    ]);
+
+    const statuses = [r1.status, r2.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 400]);
+
+    await User.deleteOne({ _id: user._id });
+  });
+
+  it("9. rejects weak passwords with 400 on signup, reset, and change", async () => {
+    const signupShort = await request(app).post("/api/auth/signup").send({
+      username: "Weak User",
+      email: "weak@test.org",
+      phone: "9876543217",
+      password: "Abc1",
+      consent: true,
+    });
+    expect(signupShort.status).toBe(400);
+
+    const signupNoNum = await request(app).post("/api/auth/signup").send({
+      username: "Weak User",
+      email: "weak@test.org",
+      phone: "9876543217",
+      password: "OnlyLettersPassword",
+      consent: true,
+    });
+    expect(signupNoNum.status).toBe(400);
+
+    const resetWeak = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: "a".repeat(64), password: "12345678" });
+    expect(resetWeak.status).toBe(400);
+
+    const changeWeak = await request(app)
+      .post("/api/auth/change-password")
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ currentPassword: "UserPass123!", newPassword: "short1" });
+    expect(changeWeak.status).toBe(400);
+  });
+
+  it("10. change-password rejects wrong current, returns valid new token, and revokes old token", async () => {
+    const user = await User.create({
+      username: "Change User",
+      email: "changeuser@test.org",
+      phone: "9876543218",
+      password: "StartPassword1",
+    });
+
+    const loginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "changeuser@test.org", password: "StartPassword1" });
+    const oldToken = loginRes.body.token;
+
+    const wrongRes = await request(app)
+      .post("/api/auth/change-password")
+      .set("Authorization", `Bearer ${oldToken}`)
+      .send({ currentPassword: "WrongPassword1", newPassword: "NextPassword2" });
+    expect(wrongRes.status).toBe(400);
+    expect(wrongRes.body.message).toBe("Current password is incorrect");
+
+    const okRes = await request(app)
+      .post("/api/auth/change-password")
+      .set("Authorization", `Bearer ${oldToken}`)
+      .send({ currentPassword: "StartPassword1", newPassword: "NextPassword2" });
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.success).toBe(true);
+    expect(okRes.body.token).toBeTruthy();
+
+    const oldMe = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${oldToken}`);
+    expect(oldMe.status).toBe(401);
+
+    const newMe = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${okRes.body.token}`);
+    expect(newMe.status).toBe(200);
+    expect(newMe.body.email).toBe("changeuser@test.org");
+
+    await User.deleteOne({ _id: user._id });
+  });
+
+  it("11 & 12. admin forgot/reset/change writes sanitized AuditLogs and send-reset enforces owner/target rules", async () => {
+    await AuditLog.deleteMany({});
+    const editor = await Admin.create({
+      username: "audeditor",
+      email: "audeditor@test.org",
+      password: "EditorPassword1",
+      role: "editor",
+    });
+
+    const editorLogin = await request(app)
+      .post("/api/admin/login")
+      .send({ email: "audeditor@test.org", password: "EditorPassword1" });
+    const editorToken = editorLogin.body.token;
+
+    // 12a: editor cannot send-reset -> 403
+    const forbiddenSend = await request(app)
+      .post(`/api/admin/admins/${editor._id}/send-reset`)
+      .set("Authorization", `Bearer ${editorToken}`);
+    expect(forbiddenSend.status).toBe(403);
+
+    // 12b: owner targeting self -> 400
+    const meRes = await request(app)
+      .get("/api/admin/me")
+      .set("Authorization", `Bearer ${adminToken}`);
+    const selfSend = await request(app)
+      .post(`/api/admin/admins/${meRes.body.id}/send-reset`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(selfSend.status).toBe(400);
+
+    // 12c: owner targeting editor -> 200 and sends &type=admin link
+    mockSendMail.mockClear();
+    const okSend = await request(app)
+      .post(`/api/admin/admins/${editor._id}/send-reset`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(okSend.status).toBe(200);
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const sendHtml = mockSendMail.mock.calls[0][0].html;
+    expect(sendHtml.replaceAll("&amp;", "&")).toContain("&type=admin");
+
+    const resetToken = sendHtml.match(/token=([a-f0-9]{64})/)[1];
+
+    // Admin resets password via token
+    const adminResetRes = await request(app)
+      .post("/api/admin/reset-password")
+      .send({ token: resetToken, password: "EditorPassword2" });
+    expect(adminResetRes.status).toBe(200);
+
+    // Log in with new password and change password
+    const newLogin = await request(app)
+      .post("/api/admin/login")
+      .send({ email: "audeditor@test.org", password: "EditorPassword2" });
+    expect(newLogin.status).toBe(200);
+
+    const adminChangeRes = await request(app)
+      .post("/api/admin/change-password")
+      .set("Authorization", `Bearer ${newLogin.body.token}`)
+      .send({ currentPassword: "EditorPassword2", newPassword: "EditorPassword3" });
+    expect(adminChangeRes.status).toBe(200);
+
+    const logs = await AuditLog.find().lean();
+    const actions = logs.map((l) => l.action);
+    expect(actions).toContain("admin.password_reset_requested");
+    expect(actions).toContain("admin.password_reset");
+    expect(actions).toContain("admin.password_changed");
+
+    for (const entry of logs) {
+      const serialized = JSON.stringify(entry);
+      expect(serialized).not.toContain(resetToken);
+      expect(serialized).not.toContain("EditorPassword2");
+      expect(serialized).not.toContain("EditorPassword3");
+    }
+
+    await Admin.deleteOne({ _id: editor._id });
+  });
+
+  it("13. rate limits the 4th forgot-password request for the same email with 429 when RATE_LIMIT_IN_TEST=true", async () => {
+    const prevFlag = process.env.RATE_LIMIT_IN_TEST;
+    process.env.RATE_LIMIT_IN_TEST = "true";
+    try {
+      const targetEmail = `ratelimit-fp-${Date.now()}@test.org`;
+      for (let i = 0; i < 3; i += 1) {
+        const okRes = await request(app)
+          .post("/api/auth/forgot-password")
+          .set("X-Forwarded-For", `203.0.113.${80 + i}`)
+          .send({ email: targetEmail });
+        expect(okRes.status).toBe(200);
+      }
+
+      const blockedRes = await request(app)
+        .post("/api/auth/forgot-password")
+        .set("X-Forwarded-For", "203.0.113.99")
+        .send({ email: targetEmail.toUpperCase() });
+      expect(blockedRes.status).toBe(429);
+    } finally {
+      if (prevFlag === undefined) {
+        delete process.env.RATE_LIMIT_IN_TEST;
+      } else {
+        process.env.RATE_LIMIT_IN_TEST = prevFlag;
+      }
+    }
+  });
+
+  it("14. reset-admin-password.js CLI updates password, bumps tokenVersion, logs audit, and rejects weak password", async () => {
+    const cliAdmin = await Admin.create({
+      username: "cliadmin",
+      email: "cliadmin@test.org",
+      password: "CliStartPassword1",
+      role: "owner",
+    });
+
+    const scriptPath = path.resolve(__dirname, "../scripts/reset-admin-password.js");
+    const mongoUri = mongoServer.getUri();
+
+    const weakProc = spawnSync(
+      process.execPath,
+      [scriptPath, "--email", "cliadmin@test.org"],
+      {
+        env: {
+          ...process.env,
+          MONGODB_URI: mongoUri,
+          NEW_ADMIN_PASSWORD: "weak",
+        },
+        encoding: "utf8",
+      }
+    );
+    expect(weakProc.status).toBe(1);
+
+    const okProc = spawnSync(
+      process.execPath,
+      [scriptPath, "--email", "cliadmin@test.org"],
+      {
+        env: {
+          ...process.env,
+          MONGODB_URI: mongoUri,
+          NEW_ADMIN_PASSWORD: "CliNewPassword99",
+        },
+        encoding: "utf8",
+      }
+    );
+    expect(okProc.status).toBe(0);
+    expect(okProc.stdout).toContain("Password updated for cliadmin@test.org");
+
+    const reloaded = await Admin.findById(cliAdmin._id).select("+password").lean();
+    expect(reloaded.tokenVersion).toBe(1);
+
+    const loginNew = await request(app)
+      .post("/api/admin/login")
+      .send({ email: "cliadmin@test.org", password: "CliNewPassword99" });
+    expect(loginNew.status).toBe(200);
+
+    const cliAudit = await AuditLog.findOne({
+      action: "admin.password_reset_cli",
+      targetId: String(cliAdmin._id),
+    }).lean();
+    expect(cliAudit).toBeTruthy();
+    expect(cliAudit.adminId).toBeNull();
+    expect(cliAudit.meta).toEqual({ via: "cli" });
+
+    await Admin.deleteOne({ _id: cliAdmin._id });
+  });
+
+  it("15. /api/auth/me, /api/admin/me, and /api/admin/admins never expose sensitive password or reset fields", async () => {
+    const userMe = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${userToken}`);
+    expect(userMe.status).toBe(200);
+    expect(userMe.body).not.toHaveProperty("password");
+    expect(userMe.body).not.toHaveProperty("resetTokenHash");
+    expect(userMe.body).not.toHaveProperty("resetTokenExpires");
+
+    const adminMe = await request(app)
+      .get("/api/admin/me")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(adminMe.status).toBe(200);
+    expect(adminMe.body).not.toHaveProperty("password");
+    expect(adminMe.body).not.toHaveProperty("resetTokenHash");
+    expect(adminMe.body).not.toHaveProperty("resetTokenExpires");
+
+    const adminsRes = await request(app)
+      .get("/api/admin/admins")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(adminsRes.status).toBe(200);
+    expect(Array.isArray(adminsRes.body.items)).toBe(true);
+    for (const item of adminsRes.body.items) {
+      expect(item).not.toHaveProperty("password");
+      expect(item).not.toHaveProperty("resetTokenHash");
+      expect(item).not.toHaveProperty("resetTokenExpires");
+    }
+  });
+});
