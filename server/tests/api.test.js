@@ -230,6 +230,37 @@ describe("Auth & Token Separation", () => {
       phone: "+91 99999 00000",
     });
   });
+
+  it("supports legacy user tokens without tokenVersion until tokenVersion is incremented", async () => {
+    const jwtLib = require("jsonwebtoken");
+    const env = require("../config/env");
+    const tempUser = await User.create({
+      username: "Legacy Token User",
+      email: "legacy-token@test.org",
+      phone: "+91 90000 00001",
+      password: "Password123",
+    });
+
+    const legacyToken = jwtLib.sign({ user: { id: tempUser._id.toString() } }, env.jwtSecret, {
+      expiresIn: "1h",
+    });
+
+    const okRes = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${legacyToken}`);
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.email).toBe("legacy-token@test.org");
+
+    await User.updateOne({ _id: tempUser._id }, { $inc: { tokenVersion: 1 } });
+
+    const revokedRes = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${legacyToken}`);
+    expect(revokedRes.status).toBe(401);
+    expect(revokedRes.body.message).toBe("Invalid or revoked token");
+
+    await User.deleteOne({ _id: tempUser._id });
+  });
 });
 
 describe("Public Forms, Validation & Mailer HTML Escaping", () => {

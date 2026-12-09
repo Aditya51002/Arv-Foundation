@@ -46,6 +46,7 @@ router.post(
       user: {
         id: user.id,
       },
+      tokenVersion: user.tokenVersion ?? 0,
     };
 
     const token = jwt.sign(payload, env.jwtSecret, {
@@ -85,6 +86,7 @@ router.post(
       user: {
         id: user.id,
       },
+      tokenVersion: user.tokenVersion ?? 0,
     };
 
     const token = jwt.sign(payload, env.jwtSecret, {
