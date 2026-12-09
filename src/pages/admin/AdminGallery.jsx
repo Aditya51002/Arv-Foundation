@@ -8,6 +8,8 @@ import { api } from "../../utils/apiClient.js";
 // API & Utilities
 import { fetchAllImages, uploadImages, deleteImage, assignImagePlacement } from "../../utils/imageApi.js";
 import { clearImageCache } from "../../utils/usePlacedImages.js";
+import { cldUrl } from "../../utils/cloudinaryUrl.js";
+import { resizeImageFile } from "../../utils/resizeImage.js";
 import { getPages, getSections, getSlots, makePlacementKey, getSlotLabel } from "../../data/imageSlots.js";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
@@ -45,34 +47,39 @@ const AdminGallery = ({ onLogout }) => {
     // --- UPLOAD HANDLERS ---
     const handleFileSelect = async (files) => {
         if (!files || files.length === 0) return;
-        
-        const validFiles = Array.from(files).filter(file => file.size <= MAX_FILE_SIZE);
-        if (validFiles.length === 0) return alert("Files must be under 5MB");
-		if (!files || files.length === 0) return;
-		setUploading(true);
+        setUploading(true);
 
-		try {
-			const formData = new FormData();
-			Array.from(files).forEach((file) => {
-				formData.append("images", file);
-			});
+        try {
+            const resizedFiles = await Promise.all(
+                Array.from(files).map((file) => resizeImageFile(file))
+            );
+            const validFiles = resizedFiles.filter((file) => file.size <= MAX_FILE_SIZE);
+            if (validFiles.length === 0) {
+                alert("Files must be under 5MB");
+                return;
+            }
 
-			await api("/api/admin/images", {
-				method: "POST",
-				auth: "admin",
-				body: formData,
-			});
+            const formData = new FormData();
+            validFiles.forEach((file) => {
+                formData.append("images", file);
+            });
 
-			setUploadModal(false);
-			clearImageCache();
-			await loadImages();
-		} catch (err) {
-			console.error("Upload failed:", err);
-			alert("Failed to upload images. Make sure the server is running.");
-		} finally {
-			setUploading(false);
-		}
-	};
+            await api("/api/admin/images", {
+                method: "POST",
+                auth: "admin",
+                body: formData,
+            });
+
+            setUploadModal(false);
+            clearImageCache();
+            await loadImages();
+        } catch (err) {
+            console.error("Upload failed:", err);
+            alert("Failed to upload images. Make sure the server is running.");
+        } finally {
+            setUploading(false);
+        }
+    };
 
     const handleAssignPlacement = async () => {
         if (!placementModal?._id || !selectedPage || !selectedSection || !selectedSlot) {
@@ -135,7 +142,13 @@ const AdminGallery = ({ onLogout }) => {
                         {images.map((image) => (
                             <div key={image._id} className="gallery-card glass-card p-2 sm:p-3 border border-slate-300 rounded-2xl group h-full">
                                 <div className="relative h-[140px] sm:h-[200px] w-full mb-2 sm:mb-3 overflow-hidden rounded-xl bg-neutral-900">
-                                    <img src={image.url} className="gallery-card-image h-full w-full object-cover" alt="" />
+                                    <img
+                                        src={cldUrl(image.url, { width: 400 })}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="gallery-card-image h-full w-full object-cover"
+                                        alt={image.title || "Gallery image"}
+                                    />
                                     {image.placement && (
                                         <div className="absolute top-2 left-2 bg-emerald-500 text-slate-800 text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1 shadow-lg">
                                             <MapPin size={10} /> 

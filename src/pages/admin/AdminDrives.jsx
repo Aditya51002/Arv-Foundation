@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import { api } from "../../utils/apiClient.js";
+import { cldUrl } from "../../utils/cloudinaryUrl.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import AddDriveModal from "../../components/AddDriveModal.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
@@ -125,7 +126,9 @@ const AdminDrives = () => {
                 >
                   {drive.image && (
                     <img
-                      src={drive.image}
+                      src={cldUrl(drive.image, { width: 400 })}
+                      loading="lazy"
+                      decoding="async"
                       alt={drive.category}
                       className="w-full sm:w-24 h-20 object-cover rounded-lg flex-shrink-0"
                     />

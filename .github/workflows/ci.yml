@@ -23,6 +23,9 @@ jobs:
       - name: Lint frontend and backend
         run: npm run lint
 
+      - name: Run frontend utility checks
+        run: npm run test:utils
+
       - name: Build frontend
         env:
           VITE_API_URL: http://localhost:5000

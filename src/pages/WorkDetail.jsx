@@ -15,6 +15,7 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { usePlacedImages } from "../utils/usePlacedImages.js";
+import { cldUrl } from "../utils/cloudinaryUrl.js";
 import { useSectionContent } from "../utils/useDynamicContent.js";
 
 const icons = [HelpingHand, Heart, School, Stethoscope, Leaf, Droplets, Shirt, Soup];
@@ -255,7 +256,7 @@ const WorkDetail = () => {
               }`}
             >
               {slotImages[n] ? (
-                <img src={slotImages[n]} alt={`${pageContent.heading} ${n + 1}`} className="absolute inset-0 w-full h-full object-cover" />
+                <img src={cldUrl(slotImages[n], { width: 600 })} loading="lazy" decoding="async" alt={`${pageContent.heading} ${n + 1}`} className="absolute inset-0 w-full h-full object-cover" />
               ) : (
                 <ImagePlus size={28} />
               )}

@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from "react";
 import SectionHeading from "./SectionHeading.jsx";
 import ParallaxSection from "./ParallaxSection.jsx";
+import { cldUrl } from "../utils/cloudinaryUrl.js";
 
 // Simple before/after slider without external deps.
 // Accepts optional `leftImage` and `rightImage` props (urls). If not provided, shows gradients/placeholders.
@@ -46,7 +47,7 @@ const StorySection = ({ leftImage = null, rightImage = null, leftLabel = "Before
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage: rightImage ? `url(${rightImage})` : `linear-gradient(135deg,#0b2b1f,#07231a)` ,
+            backgroundImage: rightImage ? `url(${cldUrl(rightImage, { width: 1600 })})` : `linear-gradient(135deg,#0b2b1f,#07231a)` ,
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
@@ -60,7 +61,7 @@ const StorySection = ({ leftImage = null, rightImage = null, leftLabel = "Before
           <div
             className="h-full"
             style={{
-              backgroundImage: leftImage ? `url(${leftImage})` : `linear-gradient(135deg,#11372b,#0b2b1f)` ,
+              backgroundImage: leftImage ? `url(${cldUrl(leftImage, { width: 1600 })})` : `linear-gradient(135deg,#11372b,#0b2b1f)` ,
               backgroundSize: "cover",
               backgroundPosition: "center",
             }}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Upload, MapPin, Clock, FileText, Tag, Image as ImageIcon } from "lucide-react";
 import { DRIVE_CATEGORIES } from "../data/driveCategories.js";
 import { api } from "../utils/apiClient.js";
+import { resizeImageFile } from "../utils/resizeImage.js";
 
 const AddDriveModal = ({ open, onClose, onPublished }) => {
   const fileInputRef = useRef(null);
@@ -21,19 +22,19 @@ const AddDriveModal = ({ open, onClose, onPublished }) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
-    // Save raw file for Submission
-    setForm((prev) => ({ ...prev, image: file }));
+
+    const resized = await resizeImageFile(file);
+    setForm((prev) => ({ ...prev, image: resized }));
 
     // Preview via reader
     const reader = new FileReader();
     reader.onloadend = () => {
       setImagePreview(reader.result);
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(resized);
   };
 
   const handleSubmit = async (e) => {

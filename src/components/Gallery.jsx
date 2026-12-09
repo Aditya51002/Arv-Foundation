@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ZoomIn, Loader2 } from "lucide-react";
-import { getPlacedImagesShared } from "../utils/usePlacedImages.js"; 
+import { getPlacedImagesShared } from "../utils/usePlacedImages.js";
+import { cldUrl } from "../utils/cloudinaryUrl.js";
 
 const Gallery = () => {
     const [images, setImages] = useState([]);
@@ -38,7 +39,13 @@ const Gallery = () => {
                     <motion.div key={img._id} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
                         className="relative aspect-square rounded-lg overflow-hidden cursor-pointer group bg-neutral-900 border border-slate-300"
                     >
-                        <img src={img.url} className="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-110" alt="" />
+                        <img
+                            src={cldUrl(img.url, { width: 600 })}
+                            loading="lazy"
+                            decoding="async"
+                            className="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-110"
+                            alt={img.title || img.placement?.split(":")[1]?.replace(/-/g, " ") || "ARV Foundation impact photo"}
+                        />
                         
                         {/* THE FIX: Removed opacity-0 so text shows EVERYTIME */}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent flex flex-col justify-end p-4">

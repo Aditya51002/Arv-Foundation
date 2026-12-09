@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Sparkles, Recycle, Droplet, ImagePlus } from "lucide-react";
 import initiativesContent from "../data/initiativesContent.js";
 import { usePlacedImages } from "../utils/usePlacedImages.js";
+import { cldUrl } from "../utils/cloudinaryUrl.js";
 
 const icons = [Sparkles, Recycle, Droplet];
 
@@ -81,7 +82,7 @@ const InitiativeDetail = () => {
               }`}
             >
               {slotImages[n] ? (
-                <img src={slotImages[n]} alt={`${item.title} ${n + 1}`} className="absolute inset-0 w-full h-full object-cover" />
+                <img src={cldUrl(slotImages[n], { width: 600 })} loading="lazy" decoding="async" alt={`${item.title} ${n + 1}`} className="absolute inset-0 w-full h-full object-cover" />
               ) : (
                 <ImagePlus size={28} />
               )}

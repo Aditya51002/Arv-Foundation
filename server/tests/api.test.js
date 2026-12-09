@@ -67,6 +67,7 @@ const Content = require("../models/Content");
 const cache = require("../utils/cache");
 const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
 const { sendNewsletterEmail } = require("../services/mailer");
+const { uploadImage } = require("../middleware/uploadMiddleware");
 
 const flushAsyncMail = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -367,6 +368,7 @@ describe("Placement Regex Escaping & Image Cleanup", () => {
   });
 
   it("returns 404 on deleting nonexistent image and destroys Cloudinary asset for existing image", async () => {
+    expect(uploadImage.storage.params.transformation).toEqual([{ width: 2000, crop: "limit" }]);
     const missingId = new mongoose.Types.ObjectId();
     const res404 = await request(app)
       .delete(`/api/admin/images/${missingId}`)

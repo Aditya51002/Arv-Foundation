@@ -26,6 +26,7 @@ const imageStorage = new CloudinaryStorage({
   params: {
     folder: "arv_images",
     allowed_formats: ["jpg", "jpeg", "png", "gif", "webp"],
+    transformation: [{ width: 2000, crop: "limit" }],
   },
 });
 

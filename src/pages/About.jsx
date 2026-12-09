@@ -3,6 +3,7 @@ import { useLanguage } from "../context/LanguageContext.jsx";
 import { motion } from "framer-motion";
 import { Globe, Target, Users, UserCircle, ImagePlus } from "lucide-react";
 import { usePlacedImages } from "../utils/usePlacedImages.js";
+import { cldUrl } from "../utils/cloudinaryUrl.js";
 
 const aboutContent = {
   en: {
@@ -56,7 +57,7 @@ const AboutImages = ({ section }) => {
           className="relative aspect-square rounded-xl border border-dashed border-slate-400 bg-white/80 grid place-items-center text-slate-400 overflow-hidden"
         >
           {slotImages[n] ? (
-            <img src={slotImages[n]} alt={`${section} ${n + 1}`} className="absolute inset-0 w-full h-full object-cover" />
+            <img src={cldUrl(slotImages[n], { width: 600 })} loading="lazy" decoding="async" alt={`${section} ${n + 1}`} className="absolute inset-0 w-full h-full object-cover" />
           ) : (
             <ImagePlus size={24} />
           )}

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, MapPin, Clock, Megaphone } from "lucide-react";
 import { api } from "../utils/apiClient.js";
+import { cldUrl } from "../utils/cloudinaryUrl.js";
 import { STORAGE_KEYS } from "../constants/storageKeys.js";
 
 const DriveAnnouncementPopup = () => {
@@ -103,7 +104,8 @@ const DriveAnnouncementPopup = () => {
             {drive.image && (
               <div className="w-full h-48 overflow-hidden">
                 <img
-                  src={drive.image}
+                  src={cldUrl(drive.image, { width: 800 })}
+                  decoding="async"
                   alt={drive.category}
                   className="w-full h-full object-cover"
                 />

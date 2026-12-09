@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import SectionHeading from "../components/SectionHeading.jsx";
 import { usePlacedImages } from "../utils/usePlacedImages.js";
+import { cldUrl } from "../utils/cloudinaryUrl.js";
 import { ImagePlus } from "lucide-react";
 
 const partnerData = {
@@ -95,7 +96,7 @@ const PartnerDetail = () => {
 					<div key={index} className="glass-card p-4 rounded-2xl border border-slate-300">
 						<div className="relative aspect-video bg-white/90 rounded-lg flex items-center justify-center overflow-hidden">
 							{slotImages[index] ? (
-								<img src={slotImages[index]} alt={`${partner.title} ${index + 1}`} className="absolute inset-0 w-full h-full object-cover" />
+								<img src={cldUrl(slotImages[index], { width: 600 })} loading="lazy" decoding="async" alt={`${partner.title} ${index + 1}`} className="absolute inset-0 w-full h-full object-cover" />
 							) : (
 								<ImagePlus size={28} className="text-slate-400" />
 							)}

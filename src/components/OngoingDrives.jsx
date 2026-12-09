@@ -5,6 +5,7 @@ import { MapPin, Clock, Megaphone, Loader2, X, Share2, HeartHandshake, Eye, Chec
 import { Link } from "react-router-dom";
 import { getDrives } from "../utils/driveApi.js";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import { cldUrl } from "../utils/cloudinaryUrl.js";
 
 const DriveDetailModal = ({ drive, onClose }) => {
   const { lang } = useLanguage();
@@ -90,7 +91,8 @@ const DriveDetailModal = ({ drive, onClose }) => {
             {drive.image && (
               <div className="relative w-full h-56 sm:h-72 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
                 <img
-                  src={drive.image}
+                  src={cldUrl(drive.image, { width: 1200 })}
+                  decoding="async"
                   alt={drive.category}
                   className="w-full h-full object-cover"
                 />
@@ -240,7 +242,9 @@ const OngoingDrives = () => {
           {drive.image && (
             <div className="w-full h-44 overflow-hidden rounded-xl mb-4 relative">
               <img
-                src={drive.image}
+                src={cldUrl(drive.image, { width: 600 })}
+                loading="lazy"
+                decoding="async"
                 alt={drive.category}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
