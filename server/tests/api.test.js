@@ -316,6 +316,11 @@ describe("Public Forms, Validation & Mailer HTML Escaping", () => {
       .send({ email: "sub@test.org" });
     expect(ok.status).toBe(201);
 
+    const longTld = await request(app)
+      .post("/api/newsletter/subscribe")
+      .send({ email: "test@example.online" });
+    expect(longTld.status).toBe(201);
+
     const badToken = await request(app).get("/api/newsletter/unsubscribe?token=invalid");
     expect(badToken.status).toBe(400);
     expect(badToken.headers["content-type"]).toContain("text/html");
