@@ -2,18 +2,11 @@ const express = require("express");
 const router = express.Router();
 const Admin = require("../models/Admin");
 const jwt = require("jsonwebtoken");
-const rateLimit = require("express-rate-limit");
 const { body } = require("express-validator");
 const { validate } = require("../middleware/validate");
+const { loginLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
 const env = require("../config/env");
-
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  skip: () => process.env.NODE_ENV === "test",
-  message: { success: false, message: "Too many login attempts, please try again later" },
-});
 
 // ADMIN LOGIN
 router.post(

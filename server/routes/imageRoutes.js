@@ -1,7 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const Image = require("../models/Image");
+const { publicGetLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
+
+router.use(publicGetLimiter);
 
 const PREFIX_REGEX = /^[a-z0-9:-]{1,100}$/i;
 

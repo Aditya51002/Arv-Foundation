@@ -2,23 +2,15 @@ const express = require("express");
 const router = express.Router();
 const { body } = require("express-validator");
 const Subscriber = require("../models/Subscriber");
-const rateLimit = require("express-rate-limit");
+const { formLimiter } = require("../middleware/rateLimiter");
 const { validate } = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
 const { verifyUnsubscribeToken } = require("../utils/unsubscribeToken");
 
-// Simple rate limit to prevent subscription spamming
-const subscribeLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 mins
-  max: 3,
-  skip: () => process.env.NODE_ENV === "test",
-  message: { success: false, message: "Too many subscription attempts, please try again later" },
-});
-
 // POST /api/newsletter/subscribe
 router.post(
   "/subscribe",
-  subscribeLimiter,
+  formLimiter,
   [
     body("email")
       .trim()

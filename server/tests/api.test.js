@@ -706,3 +706,49 @@ describe("Admin Pagination Shape & New Admin Endpoints", () => {
     expect(res.text).toContain("email,active,subscribedAt");
   });
 });
+
+describe("Rate Limiting", () => {
+  it("allows 60 consecutive GETs to /api/content from one IP even when rate limiting is active", async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      for (let i = 0; i < 60; i += 1) {
+        const res = await request(app)
+          .get("/api/content")
+          .set("X-Forwarded-For", "203.0.113.50");
+        expect(res.status).toBe(200);
+      }
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
+
+  it("blocks the 11th failed admin login with 429 while skipping successful logins", async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      // Successful login should not consume failure budget
+      const okRes = await request(app)
+        .post("/api/admin/login")
+        .set("X-Forwarded-For", "203.0.113.51")
+        .send({ email: "admin@test.org", password: "StrongPassword123!" });
+      expect(okRes.status).toBe(200);
+
+      for (let i = 0; i < 10; i += 1) {
+        const failRes = await request(app)
+          .post("/api/admin/login")
+          .set("X-Forwarded-For", "203.0.113.51")
+          .send({ email: "admin@test.org", password: "WrongPassword" });
+        expect(failRes.status).toBe(400);
+      }
+
+      const blockedRes = await request(app)
+        .post("/api/admin/login")
+        .set("X-Forwarded-For", "203.0.113.51")
+        .send({ email: "admin@test.org", password: "WrongPassword" });
+      expect(blockedRes.status).toBe(429);
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
+});

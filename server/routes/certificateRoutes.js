@@ -3,6 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require("express-validator");
 const CertificateRequest = require("../models/CertificateRequest");
 const protectUser = require("../middleware/authMiddleware");
+const { formLimiter, publicGetLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
 const { CERTIFICATE_TYPE_KEYS, ROLES } = require("../constants/certificates");
 
@@ -60,6 +61,7 @@ const certificateRequestValidators = [
 // ── POST /api/certificates/request ────────────────────────────────────────
 router.post(
   "/request",
+  formLimiter,
   protectUser,
   certificateRequestValidators,
   asyncHandler(async (req, res) => {
@@ -124,6 +126,7 @@ const CERT_NUMBER_REGEX = /^ARV\/\d{4}\/\d{4}$/;
 
 router.get(
   "/verify/:number",
+  publicGetLimiter,
   asyncHandler(async (req, res) => {
     const number = String(req.params.number || "").trim();
     if (!CERT_NUMBER_REGEX.test(number)) {

@@ -1,7 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const Drive = require("../models/Drive");
+const { publicGetLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
+
+router.use(publicGetLimiter);
 
 // GET /api/drives/public
 router.get(

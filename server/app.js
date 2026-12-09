@@ -3,7 +3,6 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const helmet = require("helmet");
-const { apiLimiter } = require("./middleware/rateLimiter");
 
 const app = express();
 
@@ -38,10 +37,7 @@ app.get("/healthz", (_req, res) => {
   return res.status(503).json({ status: "error", db: "disconnected" });
 });
 
-// Global Rate Limiting for all APIs
-app.use("/api", apiLimiter);
-
-// Routes
+// Routes (rate limiters are applied per route rather than globally on /api)
 app.use("/api/admin/images", require("./routes/adminImageRoutes"));
 app.use("/api/images", require("./routes/imageRoutes"));
 

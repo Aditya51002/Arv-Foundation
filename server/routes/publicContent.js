@@ -1,7 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const Content = require("../models/Content");
+const { publicGetLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
+
+router.use(publicGetLimiter);
 
 router.get(
   "/",

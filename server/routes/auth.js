@@ -2,27 +2,17 @@ const express = require("express");
 const router = express.Router();
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-const rateLimit = require("express-rate-limit");
 const { body } = require("express-validator");
 const { validate } = require("../middleware/validate");
+const { loginLimiter } = require("../middleware/rateLimiter");
 const protectUser = require("../middleware/authMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
 const env = require("../config/env");
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10,
-  skip: () => process.env.NODE_ENV === "test",
-  message: {
-    success: false,
-    message: "Too many requests from this IP, please try again after 15 minutes",
-  },
-});
-
 // POST /api/auth/signup
 router.post(
   "/signup",
-  authLimiter,
+  loginLimiter,
   [
     body("username").trim().notEmpty().withMessage("Username is required"),
     body("email").isEmail().withMessage("Valid email is required").normalizeEmail(),
@@ -70,7 +60,7 @@ router.post(
 // POST /api/auth/login
 router.post(
   "/login",
-  authLimiter,
+  loginLimiter,
   [
     body("email").isEmail().withMessage("Valid email is required").normalizeEmail(),
     body("password").notEmpty().withMessage("Password is required"),
