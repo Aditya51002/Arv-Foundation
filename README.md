@@ -37,11 +37,13 @@ Create a `.env` file in the root (from `.env.example`) for the frontend, and a `
 | `MONGODB_URI` | Yes | Primary MongoDB Atlas connection string |
 | `MONGODB_URI_FALLBACK` | No | Optional non-SRV fallback MongoDB URI |
 | `MONGODB_DNS_SERVERS` | No | Optional comma-separated DNS servers for SRV lookups |
-| `JWT_SECRET` | Yes | Signing secret for user JWTs (also used for newsletter unsubscribe HMACs) |
+| `JWT_SECRET` | Yes | Signing secret for user JWTs (also fallback for newsletter unsubscribe HMACs) |
 | `ADMIN_JWT_SECRET` | Yes | Separate signing secret for admin JWTs |
+| `UNSUBSCRIBE_SECRET` | Recommended | Dedicated HMAC secret for newsletter unsubscribe links (falls back to `JWT_SECRET`) |
 | `USER_JWT_EXPIRES` | No (default `1d`) | Expiration window for user tokens |
 | `ADMIN_JWT_EXPIRES` | No (default `8h`) | Expiration window for admin tokens |
 | `FRONTEND_URLS` | Yes | Comma-separated list of allowed CORS origin URLs |
+| `API_PUBLIC_URL` | Recommended | Public base URL of the backend API (defaults to `http://localhost:${PORT}`; used in newsletter unsubscribe links) |
 | `CLOUDINARY_CLOUD_NAME` | Yes | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Yes | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Yes | Cloudinary API secret |
@@ -70,6 +72,31 @@ npm run dev
 ```
 
 The frontend typically runs on `http://localhost:5173` and the backend on `http://localhost:5000` by default. Adjust ports in your `.env` as needed.
+
+## Deployment
+
+### Backend (Render)
+
+Configure every environment variable from [`server/.env.example`](server/.env.example) in the Render service settings (all required variables are validated at startup in `server/config/env.js`, and the server exits with code `1` if any required variable is missing):
+
+- Required: `MONGODB_URI`, `JWT_SECRET`, `ADMIN_JWT_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `ADMIN_EMAIL`, `FRONTEND_URLS`
+- Important / recommended:
+  - `ADMIN_JWT_SECRET`: must be distinct from `JWT_SECRET` (admins and users use separate signing secrets).
+  - `FRONTEND_URLS`: comma-separated list of deployed frontend origins allowed by CORS (e.g., `https://arv-foundation.vercel.app`).
+  - `ADMIN_EMAIL`: recipient address for admin form notifications.
+  - `API_PUBLIC_URL`: public URL of the Render backend (e.g., `https://arv-foundation-backend.onrender.com`), used to build newsletter unsubscribe links pointing directly at the API rather than the frontend.
+  - `UNSUBSCRIBE_SECRET`: dedicated HMAC secret for newsletter unsubscribe links so rotating `JWT_SECRET` does not invalidate previously sent unsubscribe links.
+  - Optional: `PORT`, `MONGODB_URI_FALLBACK`, `MONGODB_DNS_SERVERS`, `USER_JWT_EXPIRES`, `ADMIN_JWT_EXPIRES`.
+
+### Frontend (Vercel)
+
+Set the following environment variable in Vercel:
+
+- `VITE_API_URL`: set to your deployed Render backend URL (e.g., `https://arv-foundation-backend.onrender.com`). Because Vite inlines `VITE_*` variables at **build time**, and the production bundle throws if `VITE_API_URL` is missing, you must set `VITE_API_URL` and trigger a fresh **redeploy** on Vercel.
+
+### Post-Deploy Auth Notice
+
+- Rotating `JWT_SECRET` and separating `ADMIN_JWT_SECRET` invalidates all previously issued user and admin tokens—every user and admin must log in again after deployment.
 
 ## Important Security Notes
 
