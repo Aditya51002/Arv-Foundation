@@ -507,6 +507,65 @@ describe("Drive Create, Edit (with image replace), and Delete", () => {
     expect(deleteRes.status).toBe(200);
     expect(mockCloudinaryDestroy).toHaveBeenCalledWith(editRes.body.imagePublicId);
   });
+
+  it("cleans up uploaded drive image when validation fails on POST /api/admin/drives", async () => {
+    const res = await request(app)
+      .post("/api/admin/drives")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .field("category", "Food Drive")
+      // missing location
+      .field("description", "Missing location test")
+      .field("dateTime", new Date().toISOString())
+      .attach("image", Buffer.from("orphan-image"), "orphan.png");
+
+    expect(res.status).toBe(400);
+    expect(mockCloudinaryDestroy).toHaveBeenCalledTimes(1);
+    expect(mockCloudinaryDestroy.mock.calls[0][0]).toMatch(/^arv_images\/mock-file-\d+$/);
+  });
+
+  it("cleans up uploaded raw resume on internship validation failure and on admin delete", async () => {
+    const badRes = await request(app)
+      .post("/api/internship/apply")
+      .field("fullName", "Bad Intern")
+      // missing email and other required fields
+      .attach("resume", Buffer.from("%PDF-1.4"), "bad.pdf");
+
+    expect(badRes.status).toBe(400);
+    expect(mockCloudinaryDestroy).toHaveBeenCalledTimes(1);
+    expect(mockCloudinaryDestroy).toHaveBeenCalledWith(
+      expect.stringMatching(/^arv_resumes\/mock-file-\d+$/),
+      { resource_type: "raw" }
+    );
+
+    mockCloudinaryDestroy.mockClear();
+    const okRes = await request(app)
+      .post("/api/internship/apply")
+      .field("fullName", "Good Intern")
+      .field("email", "goodintern@test.org")
+      .field("phone", "1234567890")
+      .field("cityState", "Prayagraj")
+      .field("college", "Test University")
+      .field("fieldOfStudy", "CS")
+      .field("areasOfInterest", JSON.stringify(["Education"]))
+      .attach("resume", Buffer.from("%PDF-1.4"), "good.pdf");
+
+    expect(okRes.status).toBe(201);
+
+    const listRes = await request(app)
+      .get("/api/admin/internships")
+      .set("Authorization", `Bearer ${adminToken}`);
+    const created = listRes.body.items.find((i) => i.email === "goodintern@test.org");
+    expect(created).toBeTruthy();
+
+    const delRes = await request(app)
+      .delete(`/api/admin/internships/${created._id}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(200);
+    expect(mockCloudinaryDestroy).toHaveBeenCalledWith(
+      expect.stringMatching(/^arv_resumes\/mock-file-\d+$/),
+      { resource_type: "raw" }
+    );
+  });
 });
 
 describe("Admin Pagination Shape & New Admin Endpoints", () => {

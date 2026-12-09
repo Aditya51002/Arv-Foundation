@@ -4,7 +4,10 @@ const { body } = require("express-validator");
 const Drive = require("../models/Drive");
 const protectAdmin = require("../middleware/adminMiddleware");
 const { uploadImage } = require("../middleware/uploadMiddleware");
-const { validate } = require("../middleware/validate");
+const {
+  validateWithUploadCleanup,
+  cleanupOnError,
+} = require("../middleware/cleanupUploadOnError");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { destroyCloudinaryAsset } = require("../utils/cloudinaryHelper");
@@ -95,7 +98,7 @@ router.post(
   "/",
   uploadImage.single("image"),
   createDriveValidators,
-  validate,
+  validateWithUploadCleanup("image"),
   asyncHandler(async (req, res) => {
     const drive = new Drive({
       category: req.body.category,
@@ -131,7 +134,7 @@ router.put(
   "/:id",
   uploadImage.single("image"),
   editDriveValidators,
-  validate,
+  validateWithUploadCleanup("image"),
   asyncHandler(async (req, res) => {
     const drive = await Drive.findById(req.params.id);
     if (!drive) {
@@ -172,5 +175,7 @@ router.delete(
     res.json({ message: "Drive deleted successfully" });
   })
 );
+
+router.use(cleanupOnError("image"));
 
 module.exports = router;

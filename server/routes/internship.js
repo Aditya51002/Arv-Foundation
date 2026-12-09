@@ -3,7 +3,10 @@ const router = express.Router();
 const InternshipApplication = require("../models/InternshipApplication");
 const { uploadResume } = require("../middleware/uploadMiddleware");
 const { body } = require("express-validator");
-const { validate } = require("../middleware/validate");
+const {
+  validateWithUploadCleanup,
+  cleanupOnError,
+} = require("../middleware/cleanupUploadOnError");
 const { formLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
 const { sendInternshipEmails } = require("../services/mailer");
@@ -26,9 +29,10 @@ router.post(
     // areasOfInterest is a JSON string or comma-separated string because it's multipart/form-data
     body("areasOfInterest").trim().notEmpty().withMessage("Areas of interest are required").isLength({ max: 1000 }),
   ],
-  validate,
+  validateWithUploadCleanup("raw"),
   asyncHandler(async (req, res) => {
     const resumeUrl = req.file ? req.file.path : null;
+    const resumePublicId = req.file ? req.file.filename : null;
     const parsedAreas = (() => {
       const raw = req.body.areasOfInterest;
       if (Array.isArray(raw)) return raw;
@@ -70,6 +74,7 @@ router.post(
       motivation,
       areasOfInterest: parsedAreas,
       resume: resumeUrl,
+      resumePublicId,
     });
 
     await newApplication.save();
@@ -83,5 +88,7 @@ router.post(
     });
   })
 );
+
+router.use(cleanupOnError("raw"));
 
 module.exports = router;

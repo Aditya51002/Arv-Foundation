@@ -14,6 +14,7 @@ const internshipSchema = new mongoose.Schema(
     motivation: { type: String, trim: true, maxlength: 2000 },
     areasOfInterest: { type: [String], required: true },
     resume: { type: String }, // Stores Cloudinary URL
+    resumePublicId: { type: String, default: null },
   },
   { timestamps: true }
 );

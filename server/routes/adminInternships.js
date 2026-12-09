@@ -4,6 +4,7 @@ const InternshipApplication = require("../models/InternshipApplication");
 const protectAdmin = require("../middleware/adminMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
+const { destroyCloudinaryAsset } = require("../utils/cloudinaryHelper");
 
 // GET /api/admin/internships
 router.get(
@@ -46,6 +47,7 @@ router.delete(
     if (!deleted) {
       return res.status(404).json({ success: false, message: "Internship application not found" });
     }
+    await destroyCloudinaryAsset(deleted.resumePublicId, deleted.resume, "raw");
     return res.status(200).json({ message: "Internship application deleted successfully" });
   })
 );
