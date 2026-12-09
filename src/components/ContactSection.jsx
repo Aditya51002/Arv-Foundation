@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Mail, Phone, MessageCircle } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import { ngoConfig } from "../data/ngoConfig.js";
 import { useState } from "react";
 import { API_URL } from "../config";
 const ContactSection = () => {
@@ -86,19 +87,21 @@ const ContactSection = () => {
         <div className="space-y-3 text-sm text-slate-700">
           <div className="flex items-center gap-2">
             <Mail size={16} className="text-amber-300" />
-            <a href="mailto:arvcreation@gmail.com" className="hover:text-slate-800">
+            <a href={`mailto:${ngoConfig.email}`} className="hover:text-slate-800">
               {t.contact.email}
             </a>
           </div>
 
           <div className="flex items-center gap-2">
             <Phone size={16} className="text-amber-300" />
-            <span>+91-XXXXXXXXXX</span>
+            <a href={`tel:${ngoConfig.phone.replace(/\s+/g, "")}`} className="hover:text-slate-800">
+              {ngoConfig.phone}
+            </a>
           </div>
 
           <div className="flex items-center gap-2">
             <MessageCircle size={16} className="text-amber-300" />
-            <span>{lang === "hi" ? "प्रयागराज, भारत" : "Prayagraj, India"}</span>
+            <span>{t.contact.address}</span>
           </div>
         </div>
       </motion.div>

@@ -1,11 +1,12 @@
 import { createContext, useContext, useState, useEffect } from "react";
+import { STORAGE_KEYS } from "../constants/storageKeys.js";
 
 const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
     // Check localStorage first
-    const savedTheme = localStorage.getItem("theme");
+    const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
     if (savedTheme) {
       return savedTheme;
     }
@@ -27,7 +28,7 @@ export const ThemeProvider = ({ children }) => {
       document.body.classList.remove("dark");
       root.setAttribute("data-theme", "light");
     }
-    localStorage.setItem("theme", theme);
+    localStorage.setItem(STORAGE_KEYS.THEME, theme);
   }, [theme]);
 
   const toggleTheme = () => {

@@ -1,3 +1,5 @@
+import { ngoConfig } from "./ngoConfig.js";
+
 export const translations = {
   en: {
     navLinks: [
@@ -103,7 +105,9 @@ export const translations = {
     founderMessage:
       "ARV Foundation was created with a vision to serve humanity selflessly and bring real change.",
     contact: {
-      email: "arvcreation@gmail.com",
+      email: ngoConfig.email,
+      phone: ngoConfig.phone,
+      address: ngoConfig.address,
       form: {
         name: "Name",
         email: "Email",
@@ -218,7 +222,9 @@ export const translations = {
     founderMessage:
       "ARV Foundation की स्थापना मानवता की निःस्वार्थ सेवा और वास्तविक परिवर्तन के उद्देश्य से की गई।",
     contact: {
-      email: "arvcreation@gmail.com",
+      email: ngoConfig.email,
+      phone: ngoConfig.phone,
+      address: ngoConfig.addressHi,
       form: {
         name: "नाम",
         email: "ईमेल",

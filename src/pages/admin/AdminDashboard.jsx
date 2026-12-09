@@ -2,8 +2,8 @@ import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import { fetchAllImages } from "../../utils/imageApi.js";
+import { getAllDrivesAdmin } from "../../utils/driveApi.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
-import { API_URL } from "../../config";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
 const AdminDashboard = () => {
@@ -21,31 +21,20 @@ const AdminDashboard = () => {
       .catch(() => setGalleryCount(0));
 
     // 2. Fetch Drives from API
-    const fetchDrives = async () => {
-      try {
-        const token = localStorage.getItem("adminToken"); // Using the fixed adminToken key
-        const res = await fetch(`${API_URL}/api/admin/drives?page=1&limit=100`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await res.json();
-        if (res.ok) {
-          const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
-          setDrives(items);
-          setTotalDrives(data?.total ?? items.length);
-        } else {
-          console.error(data.message || "Failed to fetch drives for dashboard");
-        }
-      } catch (err) {
+    getAllDrivesAdmin(1, 100)
+      .then((data) => {
+        const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+        setDrives(items);
+        setTotalDrives(data?.total ?? items.length);
+      })
+      .catch((err) => {
         console.error("Failed to fetch drives for dashboard", err);
-      }
-    };
-
-    fetchDrives();
+      });
   }, []);
 
   const handleLogout = () => {
     logoutAdmin();
-    navigate("/admin/login", { replace: true });
+    navigate("/login", { state: { loginType: "admin" }, replace: true });
   };
 
   const chartData = [

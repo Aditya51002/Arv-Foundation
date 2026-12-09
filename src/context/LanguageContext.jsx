@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { translations } from "../data/translations.js";
+import { STORAGE_KEYS } from "../constants/storageKeys.js";
 
 const LanguageContext = createContext(undefined);
 
-const STORAGE_KEY = "arv-lang";
+const STORAGE_KEY = STORAGE_KEYS.LANGUAGE;
 
 export const LanguageProvider = ({ children }) => {
   const [lang, setLang] = useState(() => {

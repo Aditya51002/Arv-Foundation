@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle, XCircle, Trash2, Clock, Award, X, User, Calendar, FileText } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { API_URL } from "../../config";
+import { api } from "../../utils/apiClient.js";
 import { ngoConfig, getCertificateTitle } from "../../data/ngoConfig.js";
 import PaginationControls from "../../components/PaginationControls.jsx";
 
@@ -152,12 +152,9 @@ const AdminCertificates = () => {
 
   const fetchRequests = async (targetPage = page) => {
     try {
-      const adminToken = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/certificates?page=${targetPage}&limit=${limit}`, {
-        headers: { Authorization: `Bearer ${adminToken}` },
+      const data = await api(`/api/admin/certificates?page=${targetPage}&limit=${limit}`, {
+        auth: "admin",
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to load");
       const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
       setRequests(items);
       setTotal(data?.total ?? items.length);
@@ -176,17 +173,11 @@ const AdminCertificates = () => {
   // ── Approve (called from modal) ────────────────────────────────────────
   const handleApprove = async (id, overrides) => {
     try {
-      const adminToken = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/certificates/${id}/status`, {
+      const data = await api(`/api/admin/certificates/${id}/status`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify({ status: "approved", ...overrides }),
+        auth: "admin",
+        body: { status: "approved", ...overrides },
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to approve");
       setApprovalTarget(null);
       alert(`Certificate approved! Number: ${data.certificateNumber}`);
       fetchRequests();
@@ -200,17 +191,11 @@ const AdminCertificates = () => {
   const handleReject = async (id) => {
     if (!window.confirm("Reject this certificate request?")) return;
     try {
-      const adminToken = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/certificates/${id}/status`, {
+      await api(`/api/admin/certificates/${id}/status`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${adminToken}`,
-        },
-        body: JSON.stringify({ status: "rejected" }),
+        auth: "admin",
+        body: { status: "rejected" },
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to reject");
       fetchRequests();
     } catch (err) {
       console.error(err);
@@ -222,13 +207,10 @@ const AdminCertificates = () => {
   const deleteRequest = async (id) => {
     if (!window.confirm("Permanently delete this request?")) return;
     try {
-      const adminToken = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/certificates/${id}`, {
+      await api(`/api/admin/certificates/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${adminToken}` },
+        auth: "admin",
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to delete");
       fetchRequests();
     } catch (err) {
       console.error(err);

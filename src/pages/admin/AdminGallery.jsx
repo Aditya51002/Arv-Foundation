@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Upload, X, Trash2, MapPin, Loader2, Unlink } from "lucide-react";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
-import { API_URL } from "../../config.js";
+import { api } from "../../utils/apiClient.js";
 
 // API & Utilities
 import { fetchAllImages, uploadImages, deleteImage, assignImagePlacement } from "../../utils/imageApi.js";
@@ -56,29 +56,11 @@ const AdminGallery = ({ onLogout }) => {
 				formData.append("images", file);
 			});
 
-      // Directly hit the uploadImages via API to preserve FormData
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/images`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
-
-            const contentType = res.headers.get("content-type") || "";
-            const data = contentType.includes("application/json")
-                ? await res.json()
-                : { message: await res.text() };
-
-            if (!res.ok) {
-                console.error("Gallery upload failed:", {
-                    status: res.status,
-                    message: data.message,
-                    raw: typeof data.message === "string" ? data.message.slice(0, 300) : data.message,
-                });
-                throw new Error(data.message || `Upload failed (${res.status})`);
-            }
+			await api("/api/admin/images", {
+				method: "POST",
+				auth: "admin",
+				body: formData,
+			});
 
 			setUploadModal(false);
 			await loadImages();

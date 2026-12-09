@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Award, Download, Clock, CheckCircle, XCircle, RefreshCw, FileX } from "lucide-react";
 import { motion } from "framer-motion";
-import { API_URL } from "../config";
-import { getUserToken } from "../utils/userAuth.js";
+import { api } from "../utils/apiClient.js";
 import { getCertificateTitle } from "../data/ngoConfig.js";
 import { generateCertificatePDF } from "../components/CertificatePDFGenerator.js";
 
@@ -173,12 +172,7 @@ const MyCertificates = () => {
     setLoading(true);
     setError(null);
     try {
-      const token = getUserToken();
-      const res = await fetch(`${API_URL}/api/certificates/my-requests`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to load certificates");
+      const data = await api("/api/certificates/my-requests", { auth: "user" });
       setRequests(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err);

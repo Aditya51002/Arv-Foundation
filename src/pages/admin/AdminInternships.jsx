@@ -9,7 +9,7 @@ import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
-import { API_URL } from "../../config";
+import { api } from "../../utils/apiClient.js";
 import {
   Trash2,
   Download,
@@ -36,14 +36,9 @@ const AdminInternships = () => {
     const fetchInternships = async () => {
       try {
         setLoading(true);
-        const token = localStorage.getItem("adminToken");
-        const res = await fetch(`${API_URL}/api/admin/internships?page=${page}&limit=${limit}`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const data = await api(`/api/admin/internships?page=${page}&limit=${limit}`, {
+          auth: "admin",
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.message || "Failed to load internship applications.");
-        }
         const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
         setInternships(items);
         setTotal(data?.total ?? items.length);
@@ -59,7 +54,7 @@ const AdminInternships = () => {
   // Logout
   const handleLogout = () => {
     logoutAdmin();
-    navigate("/admin/login", { replace: true });
+    navigate("/login", { state: { loginType: "admin" }, replace: true });
   };
 
   // ---------- Delete ----------
@@ -68,15 +63,10 @@ const AdminInternships = () => {
 
   const handleDeleteInternship = async (id) => {
     try {
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/internships/${id}`, {
+      await api(`/api/admin/internships/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        auth: "admin",
       });
-
-      if (!res.ok) {
-        throw new Error("Failed to delete application on server");
-      }
 
       setInternships((prev) => prev.filter((item) => item._id !== id));
       setDeleteTarget(null);

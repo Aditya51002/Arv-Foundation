@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, MapPin, Clock, Megaphone } from "lucide-react";
-import { API_URL } from "../config"; // Import your central API URL
+import { api } from "../utils/apiClient.js";
+import { STORAGE_KEYS } from "../constants/storageKeys.js";
 
 const DriveAnnouncementPopup = () => {
   const [drive, setDrive] = useState(null);
@@ -11,21 +12,17 @@ const DriveAnnouncementPopup = () => {
   useEffect(() => {
     const fetchLatestDrive = async () => {
       try {
-        // Fetch only the latest active drive from the database
-        const res = await fetch(`${API_URL}/api/drives/latest`);
-        const data = await res.json();
+        const data = await api("/api/drives/latest");
 
-        if (res.ok && data) {
-          // Check if this specific drive has been dismissed by the user
-          const dismissedId = localStorage.getItem("dismissedDriveId");
+        if (data) {
+          const dismissedId = localStorage.getItem(STORAGE_KEYS.DISMISSED_DRIVE_ID);
 
           if (dismissedId !== data._id) {
             setDrive(data);
-            // Small delay for better UX after page load
             setTimeout(() => {
               setVisible(true);
               document.body.style.overflow = "hidden";
-            }, 1000); 
+            }, 1000);
           }
         }
       } catch (err) {
@@ -44,9 +41,8 @@ const DriveAnnouncementPopup = () => {
     setVisible(false);
     document.body.style.overflow = "";
 
-    // Save the specific drive ID to localStorage so it doesn't pop up again
     if (drive?._id) {
-      localStorage.setItem("dismissedDriveId", drive._id);
+      localStorage.setItem(STORAGE_KEYS.DISMISSED_DRIVE_ID, drive._id);
     }
   };
 

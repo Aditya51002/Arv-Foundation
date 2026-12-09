@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
-import { API_URL } from "../../config";
+import { api } from "../../utils/apiClient.js";
 import {
   Search,
   Loader2,
@@ -29,14 +29,9 @@ const AdminSubscribers = () => {
     const fetchSubscribers = async () => {
       try {
         setLoading(true);
-        const token = localStorage.getItem("adminToken");
-        const res = await fetch(`${API_URL}/api/admin/subscribers?page=${page}&limit=${limit}`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const data = await api(`/api/admin/subscribers?page=${page}&limit=${limit}`, {
+          auth: "admin",
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.message || "Failed to load subscribers.");
-        }
         const items = Array.isArray(data?.items) ? data.items : [];
         setSubscribers(items);
         setTotal(data?.total ?? items.length);
@@ -51,7 +46,7 @@ const AdminSubscribers = () => {
 
   const handleLogout = () => {
     logoutAdmin();
-    navigate("/admin/login", { replace: true });
+    navigate("/login", { state: { loginType: "admin" }, replace: true });
   };
 
   const showToast = (msg) => {
@@ -69,16 +64,11 @@ const AdminSubscribers = () => {
     );
 
     try {
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/subscribers/${id}`, {
+      await api(`/api/admin/subscribers/${id}`, {
         method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ active: nextActive }),
+        auth: "admin",
+        body: { active: nextActive },
       });
-      if (!res.ok) throw new Error("Failed to update subscriber");
       showToast("Subscriber status updated.");
     } catch (err) {
       setSubscribers((prev) =>
@@ -90,11 +80,10 @@ const AdminSubscribers = () => {
 
   const handleExportCsv = async () => {
     try {
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/subscribers/export.csv`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await api("/api/admin/subscribers/export.csv", {
+        auth: "admin",
+        raw: true,
       });
-      if (!res.ok) throw new Error("Export failed");
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

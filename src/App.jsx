@@ -1,6 +1,6 @@
 // App.jsx
 import { Routes, Route, useLocation, BrowserRouter } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 
 // Components
 import Navbar from "./components/Navbar.jsx";
@@ -9,37 +9,43 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import AdminProtectedRoute from "./components/AdminProtectedRoute.jsx";
 import DriveAnnouncementPopup from "./components/DriveAnnouncementPopup.jsx";
 
-// Pages
+// Public Pages
 import Home from "./pages/Home.jsx";
-import About from "./pages/About.jsx";
-import Work from "./pages/Work.jsx";
-import WorkDetail from "./pages/WorkDetail.jsx";
-import Initiatives from "./pages/Initiatives.jsx";
-import InitiativeDetail from "./pages/InitiativeDetail.jsx";
-import Donate from "./pages/Donate.jsx";
-import Contact from "./pages/Contact.jsx";
-import Gallery from "./pages/Gallery.jsx";
-import Founder from "./pages/Founder.jsx";
-import Partners from "./pages/Partners.jsx";
-import PartnerDetail from "./pages/PartnerDetail.jsx";
-import Services from "./pages/Services.jsx";
-import Newsletter from "./pages/Newsletter.jsx";
-import Login from "./pages/Login.jsx";
-import Signup from "./pages/Signup.jsx";
-import MyCertificates from "./pages/MyCertificates.jsx";
+const About = lazy(() => import("./pages/About.jsx"));
+const Work = lazy(() => import("./pages/Work.jsx"));
+const WorkDetail = lazy(() => import("./pages/WorkDetail.jsx"));
+const Initiatives = lazy(() => import("./pages/Initiatives.jsx"));
+const InitiativeDetail = lazy(() => import("./pages/InitiativeDetail.jsx"));
+const Donate = lazy(() => import("./pages/Donate.jsx"));
+const Contact = lazy(() => import("./pages/Contact.jsx"));
+const Gallery = lazy(() => import("./pages/Gallery.jsx"));
+const Founder = lazy(() => import("./pages/Founder.jsx"));
+const Partners = lazy(() => import("./pages/Partners.jsx"));
+const PartnerDetail = lazy(() => import("./pages/PartnerDetail.jsx"));
+const Services = lazy(() => import("./pages/Services.jsx"));
+const Newsletter = lazy(() => import("./pages/Newsletter.jsx"));
+const Login = lazy(() => import("./pages/Login.jsx"));
+const Signup = lazy(() => import("./pages/Signup.jsx"));
 
-// Admin Pages
-import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
-import AdminGallery from "./pages/admin/AdminGallery.jsx";
-import AdminDrives from "./pages/admin/AdminDrives.jsx";
-import AdminContent from "./pages/admin/AdminContent.jsx";
-import AdminInternships from "./pages/admin/AdminInternships.jsx";
-import AdminPartnerships from "./pages/admin/AdminPartnerships.jsx";
-import AdminContributions from "./pages/admin/AdminContributions.jsx";
-import AdminCertificates from "./pages/admin/AdminCertificates.jsx";
-import AdminContacts from "./pages/admin/AdminContacts.jsx";
-import AdminVolunteers from "./pages/admin/AdminVolunteers.jsx";
-import AdminSubscribers from "./pages/admin/AdminSubscribers.jsx";
+// Lazy-loaded heavy/authenticated pages (code-splitting jsPDF, Recharts, and admin bundle)
+const MyCertificates = lazy(() => import("./pages/MyCertificates.jsx"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard.jsx"));
+const AdminGallery = lazy(() => import("./pages/admin/AdminGallery.jsx"));
+const AdminDrives = lazy(() => import("./pages/admin/AdminDrives.jsx"));
+const AdminContent = lazy(() => import("./pages/admin/AdminContent.jsx"));
+const AdminInternships = lazy(() => import("./pages/admin/AdminInternships.jsx"));
+const AdminPartnerships = lazy(() => import("./pages/admin/AdminPartnerships.jsx"));
+const AdminContributions = lazy(() => import("./pages/admin/AdminContributions.jsx"));
+const AdminCertificates = lazy(() => import("./pages/admin/AdminCertificates.jsx"));
+const AdminContacts = lazy(() => import("./pages/admin/AdminContacts.jsx"));
+const AdminVolunteers = lazy(() => import("./pages/admin/AdminVolunteers.jsx"));
+const AdminSubscribers = lazy(() => import("./pages/admin/AdminSubscribers.jsx"));
+
+const PageFallback = () => (
+  <div className="min-h-[50vh] flex items-center justify-center text-sm text-slate-500">
+    Loading…
+  </div>
+);
 
 // Scroll to top on route change
 const ScrollToTop = () => {
@@ -64,132 +70,134 @@ const AppShell = () => {
       <Navbar />
 
       <main className="page-wrapper pb-8">
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/work" element={<Work />} />
-          <Route path="/work/:slug" element={<WorkDetail />} />
-          <Route path="/initiatives" element={<Initiatives />} />
-          <Route path="/initiatives/:slug" element={<InitiativeDetail />} />
-          <Route path="/gallery" element={<Gallery />} />
-          <Route path="/donate" element={<Donate />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/founder" element={<Founder />} />
-          <Route path="/partners" element={<Partners />} />
-          <Route path="/partners/:slug" element={<PartnerDetail />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/newsletter" element={<Newsletter />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route
-            path="/my-certificates"
-            element={
-              <ProtectedRoute>
-                <MyCertificates />
-              </ProtectedRoute>
-            }
-          />
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<Home />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/work" element={<Work />} />
+            <Route path="/work/:slug" element={<WorkDetail />} />
+            <Route path="/initiatives" element={<Initiatives />} />
+            <Route path="/initiatives/:slug" element={<InitiativeDetail />} />
+            <Route path="/gallery" element={<Gallery />} />
+            <Route path="/donate" element={<Donate />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/founder" element={<Founder />} />
+            <Route path="/partners" element={<Partners />} />
+            <Route path="/partners/:slug" element={<PartnerDetail />} />
+            <Route path="/services" element={<Services />} />
+            <Route path="/newsletter" element={<Newsletter />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route
+              path="/my-certificates"
+              element={
+                <ProtectedRoute>
+                  <MyCertificates />
+                </ProtectedRoute>
+              }
+            />
 
-          {/* Admin Routes (protected) */}
-          <Route
-            path="/admin"
-            element={
-              <AdminProtectedRoute>
-                <AdminDashboard />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/gallery"
-            element={
-              <AdminProtectedRoute>
-                <AdminGallery />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/drives"
-            element={
-              <AdminProtectedRoute>
-                <AdminDrives />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/content"
-            element={
-              <AdminProtectedRoute>
-                <AdminContent />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/internships"
-            element={
-              <AdminProtectedRoute>
-                <AdminInternships />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/partnerships"
-            element={
-              <AdminProtectedRoute>
-                <AdminPartnerships />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/contributions"
-            element={
-              <AdminProtectedRoute>
-                <AdminContributions />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/certificates"
-            element={
-              <AdminProtectedRoute>
-                <AdminCertificates />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/contacts"
-            element={
-              <AdminProtectedRoute>
-                <AdminContacts />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/volunteers"
-            element={
-              <AdminProtectedRoute>
-                <AdminVolunteers />
-              </AdminProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/subscribers"
-            element={
-              <AdminProtectedRoute>
-                <AdminSubscribers />
-              </AdminProtectedRoute>
-            }
-          />
-          {/* Fallback route for unknown admin paths */}
-          <Route
-            path="/admin/*"
-            element={
-              <AdminProtectedRoute>
-                <AdminDashboard />
-              </AdminProtectedRoute>
-            }
-          />
-        </Routes>
+            {/* Admin Routes (protected) */}
+            <Route
+              path="/admin"
+              element={
+                <AdminProtectedRoute>
+                  <AdminDashboard />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/gallery"
+              element={
+                <AdminProtectedRoute>
+                  <AdminGallery />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/drives"
+              element={
+                <AdminProtectedRoute>
+                  <AdminDrives />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/content"
+              element={
+                <AdminProtectedRoute>
+                  <AdminContent />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/internships"
+              element={
+                <AdminProtectedRoute>
+                  <AdminInternships />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/partnerships"
+              element={
+                <AdminProtectedRoute>
+                  <AdminPartnerships />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/contributions"
+              element={
+                <AdminProtectedRoute>
+                  <AdminContributions />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/certificates"
+              element={
+                <AdminProtectedRoute>
+                  <AdminCertificates />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/contacts"
+              element={
+                <AdminProtectedRoute>
+                  <AdminContacts />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/volunteers"
+              element={
+                <AdminProtectedRoute>
+                  <AdminVolunteers />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/subscribers"
+              element={
+                <AdminProtectedRoute>
+                  <AdminSubscribers />
+                </AdminProtectedRoute>
+              }
+            />
+            {/* Fallback route for unknown admin paths */}
+            <Route
+              path="/admin/*"
+              element={
+                <AdminProtectedRoute>
+                  <AdminDashboard />
+                </AdminProtectedRoute>
+              }
+            />
+          </Routes>
+        </Suspense>
       </main>
 
       <Footer />

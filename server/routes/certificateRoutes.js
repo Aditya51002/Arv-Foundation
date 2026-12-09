@@ -4,6 +4,7 @@ const { body, validationResult } = require("express-validator");
 const CertificateRequest = require("../models/CertificateRequest");
 const protectUser = require("../middleware/authMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
+const { CERTIFICATE_TYPE_KEYS, ROLES } = require("../constants/certificates");
 
 // ── Validation chain for certificate request ───────────────────────────────
 const certificateRequestValidators = [
@@ -21,14 +22,14 @@ const certificateRequestValidators = [
   body("certificateType")
     .trim()
     .notEmpty().withMessage("Certificate type is required")
-    .isIn(["appreciation", "participation", "internship", "volunteering"])
-    .withMessage("Certificate type must be one of: appreciation, participation, internship, volunteering"),
+    .isIn(CERTIFICATE_TYPE_KEYS)
+    .withMessage(`Certificate type must be one of: ${CERTIFICATE_TYPE_KEYS.join(", ")}`),
 
   body("role")
     .trim()
     .notEmpty().withMessage("Role is required")
-    .isIn(["Volunteer", "Intern", "Event Coordinator", "Social Worker"])
-    .withMessage("Role must be one of: Volunteer, Intern, Event Coordinator, Social Worker"),
+    .isIn(ROLES)
+    .withMessage(`Role must be one of: ${ROLES.join(", ")}`),
 
   body("programName")
     .trim()

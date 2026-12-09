@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { HeartHandshake, Users, ShieldCheck, Check } from "lucide-react";
 import SectionHeading from "../components/SectionHeading.jsx";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import { ngoConfig } from "../data/ngoConfig.js";
 import { API_URL } from "../config";
 const copy = {
 	en: {
@@ -302,7 +303,7 @@ const Partners = () => {
 						<span className="badge inline-flex">{t.stepsTitle}</span>
 						<h3 className={`text-xl font-semibold text-slate-800 dark:text-white ${isHindi ? "font-devanagari" : ""}`}>{t.title}</h3>
 						<p className={`text-sm text-slate-700 dark:text-slate-200 ${isHindi ? "font-devanagari" : ""}`}>
-							arvcreation@gmail.com • +91-73514 88967
+							{ngoConfig.email} • {ngoConfig.phone}
 						</p>
 					</div>
 				</div>

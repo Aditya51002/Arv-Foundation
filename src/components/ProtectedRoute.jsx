@@ -1,14 +1,16 @@
 import { Navigate, useLocation } from "react-router-dom";
+import { STORAGE_KEYS } from "../constants/storageKeys.js";
 
 const ProtectedRoute = ({ children, role = "user" }) => {
   const location = useLocation();
 
-  // Choose token key based on role
-  const tokenKey = role === "admin" ? "adminToken" : "arv_user_token";
+  const tokenKey = role === "admin" ? STORAGE_KEYS.ADMIN_TOKEN : STORAGE_KEYS.USER_TOKEN;
   const token = localStorage.getItem(tokenKey);
+  const redirectState =
+    role === "admin" ? { from: location, loginType: "admin" } : { from: location };
 
   if (!token) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return <Navigate to="/login" replace state={redirectState} />;
   }
 
   try {
@@ -17,11 +19,11 @@ const ProtectedRoute = ({ children, role = "user" }) => {
 
     if (isExpired) {
       localStorage.removeItem(tokenKey);
-      return <Navigate to="/login" replace state={{ from: location }} />;
+      return <Navigate to="/login" replace state={redirectState} />;
     }
   } catch {
     localStorage.removeItem(tokenKey);
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return <Navigate to="/login" replace state={redirectState} />;
   }
 
   return children;

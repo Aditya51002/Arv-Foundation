@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
-import { API_URL } from "../../config";
+import { api } from "../../utils/apiClient.js";
 import { Trash2, Search, Loader2, AlertCircle, Inbox, X } from "lucide-react";
 
 const AdminContacts = () => {
@@ -23,14 +23,7 @@ const AdminContacts = () => {
     const fetchContacts = async () => {
       try {
         setLoading(true);
-        const token = localStorage.getItem("adminToken");
-        const res = await fetch(`${API_URL}/api/admin/contacts?page=${page}&limit=${limit}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.message || "Failed to load contacts.");
-        }
+        const data = await api(`/api/admin/contacts?page=${page}&limit=${limit}`, { auth: "admin" });
         const items = Array.isArray(data?.items) ? data.items : [];
         setContacts(items);
         setTotal(data?.total ?? items.length);
@@ -45,7 +38,7 @@ const AdminContacts = () => {
 
   const handleLogout = () => {
     logoutAdmin();
-    navigate("/admin/login", { replace: true });
+    navigate("/login", { state: { loginType: "admin" }, replace: true });
   };
 
   const showToast = (msg) => {
@@ -62,16 +55,11 @@ const AdminContacts = () => {
     );
 
     try {
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/contacts/${id}`, {
+      await api(`/api/admin/contacts/${id}`, {
         method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ status: newStatus }),
+        auth: "admin",
+        body: { status: newStatus },
       });
-      if (!res.ok) throw new Error("Failed to update status");
       showToast("Contact status updated.");
     } catch (err) {
       setContacts((prev) =>
@@ -83,12 +71,10 @@ const AdminContacts = () => {
 
   const handleDelete = async (id) => {
     try {
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/contacts/${id}`, {
+      await api(`/api/admin/contacts/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        auth: "admin",
       });
-      if (!res.ok) throw new Error("Failed to delete contact");
       setContacts((prev) => prev.filter((item) => item._id !== id));
       setTotal((t) => Math.max(0, t - 1));
       setDeleteTarget(null);

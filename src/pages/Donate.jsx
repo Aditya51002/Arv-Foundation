@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { HeartHandshake, HandHeart, Shirt, Utensils, ToyBrick, Pill, Check, Loader2 } from "lucide-react";
 import SectionHeading from "../components/SectionHeading.jsx";
 import { useLanguage } from "../context/LanguageContext.jsx";
-import { API_URL } from "../config"; 
+import { api } from "../utils/apiClient.js";
+import { isUserAuthed } from "../utils/userAuth.js";
 
 const Donate = () => {
   const { lang } = useLanguage();
@@ -19,15 +20,21 @@ const Donate = () => {
 
   // Automatically fill data if a regular user is already logged in
   useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user"));
-    if (user) {
-      setFormData(prev => ({
-        ...prev,
-        name: user.name || "",
-        email: user.email || "",
-        phone: user.phone || ""
-      }));
-    }
+    if (!isUserAuthed()) return;
+    api("/api/auth/me", { auth: "user" })
+      .then((user) => {
+        if (user) {
+          setFormData((prev) => ({
+            ...prev,
+            name: user.username || "",
+            email: user.email || "",
+            phone: user.phone || "",
+          }));
+        }
+      })
+      .catch(() => {
+        // Ignore if user fetch fails
+      });
   }, []);
 
   const cards = [
@@ -90,29 +97,21 @@ const Donate = () => {
 
     setLoading(true);
     try {
-      // FIXED: Using the specific contributions endpoint
-      const response = await fetch(`${API_URL}/api/contributions`, {
+      const result = await api("/api/contributions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: {
           name: formData.name,
           email: formData.email,
           phone: formData.phone,
           message: formData.message,
           types: selectedContributions, // Array of IDs like ["volunteer", "donate-food"]
-        }),
+        },
       });
 
-      const result = await response.json();
-
-      if (response.ok) {
-        setConfirmation(lang === "hi" ? "धन्यवाद! हम जल्द आपसे संपर्क करेंगे।" : result.message || "Thank you! Our team will connect with you soon.");
-        // Reset form and selections
-        setFormData(prev => ({ ...prev, message: "" }));
-        setSelectedContributions([]);
-      } else {
-        throw new Error(result.message || "Submission failed");
-      }
+      setConfirmation(lang === "hi" ? "धन्यवाद! हम जल्द आपसे संपर्क करेंगे।" : result.message || "Thank you! Our team will connect with you soon.");
+      // Reset form and selections
+      setFormData(prev => ({ ...prev, message: "" }));
+      setSelectedContributions([]);
     } catch (error) {
       console.error("Submission error:", error);
       setConfirmation(lang === "hi" ? "त्रुटि! कृपया फिर से प्रयास करें।" : "Something went wrong. Please try again later.");

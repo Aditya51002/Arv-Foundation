@@ -1,5 +1,7 @@
-const ADMIN_AUTH_KEY = "arv_admin_auth";
-const ADMIN_TOKEN_KEY = "adminToken";
+import { STORAGE_KEYS } from "../constants/storageKeys.js";
+
+const ADMIN_AUTH_KEY = STORAGE_KEYS.ADMIN_AUTH;
+const ADMIN_TOKEN_KEY = STORAGE_KEYS.ADMIN_TOKEN;
 
 export const isAdminAuthed = () => {
 	if (typeof window === "undefined") return false;

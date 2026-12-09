@@ -4,8 +4,8 @@ import { useLanguage } from "../context/LanguageContext.jsx";
 import { motion } from "framer-motion";
 import { GraduationCap, Newspaper, Mail, ArrowRight, X, Award } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { API_URL } from "../config";
-import { isUserAuthed, getUserToken } from "../utils/userAuth.js";
+import { api } from "../utils/apiClient.js";
+import { isUserAuthed } from "../utils/userAuth.js";
 import { CERTIFICATE_TYPES, RECIPIENT_ROLES } from "../data/ngoConfig.js";
 
 const servicesContent = {
@@ -303,19 +303,10 @@ const Services = () => {
       // CHANGED: Convert interests array to string for Multi-part form data
       formData.append("areasOfInterest", JSON.stringify(selectedInterests));
 
-      const response = await fetch(`${API_URL}/api/internship/apply`, {
+      const data = await api("/api/internship/apply", {
         method: "POST",
-        body: formData
+        body: formData,
       });
-      const contentType = response.headers.get("content-type") || "";
-      const data = contentType.includes("application/json")
-        ? await response.json()
-        : { message: await response.text() };
-
-      if (!response.ok) {
-        alert(data.message || "Submission failed");
-        return;
-      }
 
       alert(data.message || "Application submitted successfully!");
       
@@ -358,20 +349,11 @@ const Services = () => {
     }
     setIsSubmitting(true);
     try {
-      const token = getUserToken();
-      const response = await fetch(`${API_URL}/api/certificates/request`, {
+      await api("/api/certificates/request", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(certificateFormData)
+        auth: "user",
+        body: certificateFormData,
       });
-      const data = await response.json();
-      if (!response.ok) {
-        alert(data.message || "Failed to submit request");
-        return;
-      }
       alert(isHindi ? "प्रमाणपत्र अनुरोध सफलतापूर्वक जमा हुआ! अनुमोदन के बाद आप इसे डाउनलोड कर सकेंगे।" : "Certificate requested successfully! You can download it from 'My Certificates' once approved.");
       setIsCertificateFormOpen(false);
       setCertificateFormData({ userName: "", email: "", certificateType: CERTIFICATE_TYPES[0].key, role: "", programName: "", durationStart: "", durationEnd: "", description: "" });
@@ -379,7 +361,7 @@ const Services = () => {
       navigate("/my-certificates");
     } catch (error) {
       console.error(error);
-      alert("Something went wrong");
+      alert(error.message || "Something went wrong");
     } finally {
       setIsSubmitting(false);
     }

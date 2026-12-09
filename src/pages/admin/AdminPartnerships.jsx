@@ -9,7 +9,7 @@ import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
-import { API_URL } from "../../config";
+import { api } from "../../utils/apiClient.js";
 import {
   Search,
   Loader2,
@@ -33,14 +33,9 @@ const AdminPartnerships = () => {
     const fetchPartners = async () => {
       try {
         setLoading(true);
-        const token = localStorage.getItem("adminToken");
-        const res = await fetch(`${API_URL}/api/admin/partnerships?page=${page}&limit=${limit}`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const data = await api(`/api/admin/partnerships?page=${page}&limit=${limit}`, {
+          auth: "admin",
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.message || "Failed to load partnership requests.");
-        }
         const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
         setPartners(items.map((p) => ({ ...p, status: p.status || "new" })));
         setTotal(data?.total ?? items.length);
@@ -56,7 +51,7 @@ const AdminPartnerships = () => {
   // Logout
   const handleLogout = () => {
     logoutAdmin();
-    navigate("/admin/login", { replace: true });
+    navigate("/login", { state: { loginType: "admin" }, replace: true });
   };
 
   const handleStatusChange = async (id, newStatus) => {
@@ -69,17 +64,11 @@ const AdminPartnerships = () => {
     );
 
     try {
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/partnerships/${id}`, {
+      await api(`/api/admin/partnerships/${id}`, {
         method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ status: newStatus }),
+        auth: "admin",
+        body: { status: newStatus },
       });
-
-      if (!res.ok) throw new Error("Failed to update status on server");
     } catch (err) {
       // Revert optimistic update
       setPartners((prev) =>

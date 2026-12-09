@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Upload, MapPin, Clock, FileText, Tag, Image as ImageIcon } from "lucide-react";
 import { DRIVE_CATEGORIES } from "../utils/driveStorage.js";
-import { API_URL } from "../config";
+import { api } from "../utils/apiClient.js";
 
 const AddDriveModal = ({ open, onClose, onPublished }) => {
   const fileInputRef = useRef(null);
@@ -41,9 +41,6 @@ const AddDriveModal = ({ open, onClose, onPublished }) => {
     setPublishing(true);
 
     try {
-      // CHANGED: Use adminToken to match Login logic
-      const token = localStorage.getItem("adminToken");
-
       const formData = new FormData();
       formData.append("category", form.category);
       formData.append("location", form.location);
@@ -53,27 +50,11 @@ const AddDriveModal = ({ open, onClose, onPublished }) => {
         formData.append("image", form.image);
       }
 
-      const res = await fetch(`${API_URL}/api/admin/drives`, {
+      const data = await api("/api/admin/drives", {
         method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`
-        },
-        body: formData
+        auth: "admin",
+        body: formData,
       });
-
-      const contentType = res.headers.get("content-type") || "";
-      const data = contentType.includes("application/json")
-        ? await res.json()
-        : { message: await res.text() };
-
-      if (!res.ok) {
-        console.error("Drive publish failed:", {
-          status: res.status,
-          message: data.message,
-          raw: typeof data.message === "string" ? data.message.slice(0, 300) : data.message,
-        });
-        throw new Error(data.message || `Failed to publish drive (${res.status})`);
-      }
 
       setSuccess(true);
       if (onPublished) onPublished(data);

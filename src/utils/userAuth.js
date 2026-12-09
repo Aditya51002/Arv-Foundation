@@ -1,4 +1,6 @@
-const USER_TOKEN_KEY = "arv_user_token";
+import { STORAGE_KEYS } from "../constants/storageKeys.js";
+
+const USER_TOKEN_KEY = STORAGE_KEYS.USER_TOKEN;
 
 export const isUserAuthed = () => {
   if (typeof window === "undefined") return false;

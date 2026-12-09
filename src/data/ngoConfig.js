@@ -18,7 +18,8 @@ export const ngoConfig = {
   signUrl: "/Sign.jpeg",
 
   /** Full registered address */
-  address: "TODO: Full Registered Address, City, State, PIN",
+  address: "Prayagraj, India",
+  addressHi: "प्रयागराज, भारत",
 
   /** Official contact email */
   email: "arvcreation@gmail.com",

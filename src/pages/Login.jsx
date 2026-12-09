@@ -1,11 +1,11 @@
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginAdmin } from "../utils/adminAuth.js";
 import { loginUser } from "../utils/userAuth.js";
-import { API_URL } from "../config";
+import { api } from "../utils/apiClient.js";
 
 const Login = () => {
   const { lang } = useLanguage();
@@ -13,9 +13,17 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
-  const [loginType, setLoginType] = useState("user");
+  const [loginType, setLoginType] = useState(() =>
+    location.state?.loginType === "admin" ? "admin" : "user"
+  );
   const [error, setError] = useState("");
   const [form, setForm] = useState({ email: "", password: "" });
+
+  useEffect(() => {
+    if (location.state?.loginType === "admin" || location.state?.loginType === "user") {
+      setLoginType(location.state.loginType);
+    }
+  }, [location.state?.loginType]);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -27,50 +35,29 @@ const Login = () => {
 
     try {
       if (loginType === "admin") {
-        const res = await fetch(`${API_URL}/api/admin/login`, {
+        const data = await api("/api/admin/login", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: form.email, password: form.password }),
+          body: { email: form.email, password: form.password },
         });
 
-        const data = await res.json();
-
-        if (!res.ok) {
-          setError(data.message || "Admin login failed");
-          return;
-        }
-
-        // Save token under adminToken
         loginAdmin(data.token);
 
-        // Navigate to /admin or previous page
         const from = location.state?.from?.pathname || "/admin";
         navigate(from, { replace: true });
         return;
       }
 
-      // USER LOGIN
-      const res = await fetch(`${API_URL}/api/auth/login`, {
+      const data = await api("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: form.email, password: form.password }),
+        body: { email: form.email, password: form.password },
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.message || "User login failed");
-        return;
-      }
-
-      // Save token under token
       loginUser(data.token);
 
-      // Navigate to / or previous page
       const from = location.state?.from?.pathname || "/";
       navigate(from, { replace: true });
     } catch (err) {
-      setError("Something went wrong");
+      setError(err.message || (loginType === "admin" ? "Admin login failed" : "User login failed"));
     }
   };
 

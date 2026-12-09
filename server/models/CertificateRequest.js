@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { CERTIFICATE_TYPES, ROLES } = require("../constants/certificates");
 
 const certificateRequestSchema = new mongoose.Schema({
   // ── User reference ─────────────────────────────────────────────────────────
@@ -30,17 +31,7 @@ const certificateRequestSchema = new mongoose.Schema({
   certificateType: {
     type: String,
     required: true,
-    enum: [
-      "appreciation",
-      "participation",
-      "internship",
-      "volunteering",
-      // Legacy values — kept for backward compatibility with existing records
-      "Volunteer",
-      "Internship",
-      "Donation",
-      "Other",
-    ],
+    enum: CERTIFICATE_TYPES,
     default: "volunteering",
   },
 
@@ -48,7 +39,7 @@ const certificateRequestSchema = new mongoose.Schema({
   role: {
     type: String,
     required: true,
-    enum: ["Volunteer", "Intern", "Event Coordinator", "Social Worker"],
+    enum: ROLES,
   },
   programName: {
     type: String,

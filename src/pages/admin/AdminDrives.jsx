@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
-import { API_URL } from "../../config.js";
+import { api } from "../../utils/apiClient.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import AddDriveModal from "../../components/AddDriveModal.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
@@ -23,21 +23,12 @@ const AdminDrives = () => {
   // Fetch drives function
   const fetchDrives = async (targetPage = page) => {
     try {
-      const token = localStorage.getItem("adminToken");
-
-      const res = await fetch(`${API_URL}/api/admin/drives?page=${targetPage}&limit=${limit}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const data = await api(`/api/admin/drives?page=${targetPage}&limit=${limit}`, {
+        auth: "admin",
       });
-
-      const data = await res.json();
-
-      if (res.ok) {
-        const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
-        setDrives(items);
-        setTotal(data?.total ?? items.length);
-      } else {
-        console.error(data.message);
-      }
+      const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+      setDrives(items);
+      setTotal(data?.total ?? items.length);
     } catch (err) {
       console.error("Failed to fetch drives", err);
     }
@@ -51,25 +42,18 @@ const AdminDrives = () => {
   // Logout
   const handleLogout = () => {
     logoutAdmin();
-    navigate("/admin/login", { replace: true });
+    navigate("/login", { state: { loginType: "admin" }, replace: true });
   };
 
   // Delete drive
   const handleDeleteDrive = async (id) => {
     try {
-      // CHANGED: Use adminToken
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/drives/${id}`, {
+      const data = await api(`/api/admin/drives/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        auth: "admin",
       });
-      const data = await res.json();
-      if (res.ok) {
-        alert(data.message || "Drive deleted successfully");
-        refreshDrives();
-      } else {
-        console.error(data.message);
-      }
+      alert(data.message || "Drive deleted successfully");
+      refreshDrives();
     } catch (err) {
       console.error("Failed to delete drive", err);
     }
@@ -78,19 +62,12 @@ const AdminDrives = () => {
   // Toggle drive active status
   const handleToggleDrive = async (id) => {
     try {
-      // CHANGED: Use adminToken
-      const token = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/drives/toggle/${id}`, {
+      await api(`/api/admin/drives/toggle/${id}`, {
         method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
+        auth: "admin",
       });
-      const data = await res.json();
-      if (res.ok) {
-        alert("Drive status updated successfully");
-        refreshDrives();
-      } else {
-        console.error(data.message);
-      }
+      alert("Drive status updated successfully");
+      refreshDrives();
     } catch (err) {
       console.error("Failed to toggle drive", err);
     }

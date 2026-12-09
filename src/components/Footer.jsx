@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext.jsx";
+import { ngoConfig } from "../data/ngoConfig.js";
 import { Mail, Phone, MapPin, Heart, Facebook, Instagram, Twitter, Youtube } from "lucide-react";
 
 const Footer = () => {
@@ -131,19 +132,19 @@ const Footer = () => {
             <ul className="space-y-3 text-sm text-slate-500">
               <li className="flex items-start gap-2">
                 <Mail size={16} className="mt-0.5 shrink-0 text-amber-300/70" />
-                <a href="mailto:arvcreation@gmail.com" className="transition hover:text-slate-800">
-                  arvcreation@gmail.com
+                <a href={`mailto:${ngoConfig.email}`} className="transition hover:text-slate-800">
+                  {ngoConfig.email}
                 </a>
               </li>
               <li className="flex items-start gap-2">
                 <Phone size={16} className="mt-0.5 shrink-0 text-amber-300/70" />
-                <a href="tel:+918540078766" className="transition hover:text-slate-800">
-                  +91 85400 78766
+                <a href={`tel:${ngoConfig.phone.replace(/\s+/g, "")}`} className="transition hover:text-slate-800">
+                  {ngoConfig.phone}
                 </a>
               </li>
               <li className="flex items-start gap-2">
                 <MapPin size={16} className="mt-0.5 shrink-0 text-amber-300/70" />
-                <span>{isHindi ? "भारत" : "India"}</span>
+                <span>{isHindi ? ngoConfig.addressHi : ngoConfig.address}</span>
               </li>
             </ul>
           </div>
