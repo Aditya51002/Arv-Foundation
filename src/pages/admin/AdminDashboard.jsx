@@ -11,24 +11,27 @@ const AdminDashboard = () => {
   
   // Initialize with empty arrays to prevent .length errors
   const [drives, setDrives] = useState([]);
+  const [totalDrives, setTotalDrives] = useState(0);
   const [galleryCount, setGalleryCount] = useState(0);
 
   useEffect(() => {
     // 1. Fetch Gallery Count
-    fetchAllImages()
-      .then((imgs) => setGalleryCount(imgs.length))
+    fetchAllImages(1, 50)
+      .then((res) => setGalleryCount(res?.total ?? (Array.isArray(res?.items) ? res.items.length : 0)))
       .catch(() => setGalleryCount(0));
 
     // 2. Fetch Drives from API
     const fetchDrives = async () => {
       try {
         const token = localStorage.getItem("adminToken"); // Using the fixed adminToken key
-        const res = await fetch(`${API_URL}/api/admin/drives`, {
+        const res = await fetch(`${API_URL}/api/admin/drives?page=1&limit=100`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
         if (res.ok) {
-          setDrives(data);
+          const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+          setDrives(items);
+          setTotalDrives(data?.total ?? items.length);
         } else {
           console.error(data.message || "Failed to fetch drives for dashboard");
         }
@@ -46,7 +49,7 @@ const AdminDashboard = () => {
   };
 
   const chartData = [
-    { name: "Total Drives", count: drives.length },
+    { name: "Total Drives", count: totalDrives },
     { name: "Active Drives", count: drives.filter(d => d.active).length },
     { name: "Gallery Items", count: galleryCount }
   ];
@@ -74,7 +77,7 @@ const AdminDashboard = () => {
         <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 sm:mb-8">
           <div className="glass-card p-3 sm:p-5 border border-slate-300 rounded-2xl">
             <p className="text-[10px] sm:text-xs uppercase tracking-wide text-slate-500">Total Drives</p>
-            <p className="mt-1 sm:mt-2 text-xl sm:text-3xl font-semibold text-amber-600">{drives.length}</p>
+            <p className="mt-1 sm:mt-2 text-xl sm:text-3xl font-semibold text-amber-600">{totalDrives}</p>
           </div>
           <div className="glass-card p-3 sm:p-5 border border-slate-300 rounded-2xl">
             <p className="text-[10px] sm:text-xs uppercase tracking-wide text-slate-500">Active Drives</p>

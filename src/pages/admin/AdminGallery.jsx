@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, X, Trash2, MapPin, Loader2, Unlink } from "lucide-react";
 import AdminLayout from "../../components/AdminLayout.jsx";
+import PaginationControls from "../../components/PaginationControls.jsx";
 import { API_URL } from "../../config.js";
 
 // API & Utilities
@@ -12,6 +13,9 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
 
 const AdminGallery = ({ onLogout }) => {
     const [images, setImages] = useState([]);
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const limit = 50;
     const [loading, setLoading] = useState(true);
     const [uploadModal, setUploadModal] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -24,16 +28,18 @@ const AdminGallery = ({ onLogout }) => {
     const [selectedSlot, setSelectedSlot] = useState(null);
     const [assigning, setAssigning] = useState(false);
 
-    const loadImages = async () => {
+    const loadImages = async (targetPage = page) => {
         try {
             setLoading(true);
-            const data = await fetchAllImages();
-            setImages(Array.isArray(data) ? data : []);
-        } catch (err) { setImages([]); }
+            const data = await fetchAllImages(targetPage, limit);
+            const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+            setImages(items);
+            setTotal(data?.total ?? items.length);
+        } catch (err) { setImages([]); setTotal(0); }
         finally { setLoading(false); }
     };
 
-    useEffect(() => { loadImages(); }, []);
+    useEffect(() => { loadImages(page); }, [page]);
 
     // --- UPLOAD HANDLERS ---
     const handleFileSelect = async (files) => {
@@ -127,7 +133,7 @@ const AdminGallery = ({ onLogout }) => {
             />
 
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
-                <p className="text-sm text-slate-500">{images.length} Images Found</p>
+                <p className="text-sm text-slate-500">{total} Images Found</p>
                 <button 
                     onClick={() => setUploadModal(true)} 
                     className="bg-amber-400 px-5 py-2.5 sm:py-2 rounded-xl text-black font-bold text-sm hover:bg-amber-300 transition w-full sm:w-auto"
@@ -139,26 +145,29 @@ const AdminGallery = ({ onLogout }) => {
             {loading ? (
                 <div className="flex justify-center py-20"><Loader2 className="animate-spin text-amber-400" /></div>
             ) : (
-                <div className="gallery-grid grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-                    {images.map((image) => (
-                        <div key={image._id} className="gallery-card glass-card p-2 sm:p-3 border border-slate-300 rounded-2xl group h-full">
-                            <div className="relative h-[140px] sm:h-[200px] w-full mb-2 sm:mb-3 overflow-hidden rounded-xl bg-neutral-900">
-                                <img src={image.url} className="gallery-card-image h-full w-full object-cover" alt="" />
-                                {image.placement && (
-                                    <div className="absolute top-2 left-2 bg-emerald-500 text-slate-800 text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1 shadow-lg">
-                                        <MapPin size={10} /> 
-                                        <span className="capitalize">{getSlotLabel(image.placement).replace(/\[object Object\]/g, '').replace(/-/g, ' ')}</span>
-                                    </div>
-                                )}
+                <>
+                    <div className="gallery-grid grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+                        {images.map((image) => (
+                            <div key={image._id} className="gallery-card glass-card p-2 sm:p-3 border border-slate-300 rounded-2xl group h-full">
+                                <div className="relative h-[140px] sm:h-[200px] w-full mb-2 sm:mb-3 overflow-hidden rounded-xl bg-neutral-900">
+                                    <img src={image.url} className="gallery-card-image h-full w-full object-cover" alt="" />
+                                    {image.placement && (
+                                        <div className="absolute top-2 left-2 bg-emerald-500 text-slate-800 text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1 shadow-lg">
+                                            <MapPin size={10} /> 
+                                            <span className="capitalize">{getSlotLabel(image.placement).replace(/\[object Object\]/g, '').replace(/-/g, ' ')}</span>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="flex gap-2">
+                                    <button onClick={() => { setPlacementModal(image); setSelectedPage(""); setSelectedSection(""); setSelectedSlot(null); }}
+                                        className="flex-1 bg-white/90 text-slate-800 text-[10px] py-1.5 rounded-lg hover:bg-slate-200">Assign</button>
+                                    <button onClick={() => deleteImage(image._id).then(() => loadImages(page))} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 size={14}/></button>
+                                </div>
                             </div>
-                            <div className="flex gap-2">
-                                <button onClick={() => { setPlacementModal(image); setSelectedPage(""); setSelectedSection(""); setSelectedSlot(null); }}
-                                    className="flex-1 bg-white/90 text-slate-800 text-[10px] py-1.5 rounded-lg hover:bg-slate-200">Assign</button>
-                                <button onClick={() => deleteImage(image._id).then(loadImages)} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 size={14}/></button>
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                    <PaginationControls page={page} limit={limit} total={total} onPageChange={setPage} />
+                </>
             )}
 
             {/* --- UPLOAD MODAL --- */}

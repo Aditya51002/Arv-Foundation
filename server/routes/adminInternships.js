@@ -3,15 +3,20 @@ const router = express.Router();
 const InternshipApplication = require("../models/InternshipApplication");
 const protectAdmin = require("../middleware/adminMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
+const { parsePagination } = require("../utils/pagination");
 
 // GET /api/admin/internships
 router.get(
   "/",
   protectAdmin,
-  asyncHandler(async (_req, res) => {
-    const applications = await InternshipApplication.find().sort({ createdAt: -1 });
+  asyncHandler(async (req, res) => {
+    const { page, limit, skip } = parsePagination(req.query);
+    const [applications, total] = await Promise.all([
+      InternshipApplication.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
+      InternshipApplication.countDocuments(),
+    ]);
 
-    const data = applications.map((app) => ({
+    const items = applications.map((app) => ({
       _id: app._id,
       fullName: app.fullName,
       email: app.email,
@@ -28,7 +33,7 @@ router.get(
       appliedDate: app.createdAt,
     }));
 
-    return res.status(200).json(data);
+    return res.status(200).json({ items, total, page, limit });
   })
 );
 

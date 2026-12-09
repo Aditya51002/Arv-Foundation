@@ -18,4 +18,6 @@ const internshipSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+internshipSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model("InternshipApplication", internshipSchema);

@@ -8,4 +8,6 @@ const imageSchema = new mongoose.Schema({
   placement: { type: String, default: null } // example: "work:orphanage-support:0"
 }, { timestamps: true });
 
+imageSchema.index({ placement: 1 });
+
 module.exports = mongoose.model("Image", imageSchema);

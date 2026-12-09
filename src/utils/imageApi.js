@@ -35,9 +35,9 @@ export const fetchImagesByPlacement = async (prefix) => {
 // 🔒 ADMIN ROUTES (For Dashboard)
 // ─────────────────────────────
 
-/** Fetch all images for Admin Gallery (Protected) */
-export const fetchAllImages = async () => {
-  const res = await fetch(ADMIN_BASE, { 
+/** Fetch all images for Admin Gallery (Protected, paginated) */
+export const fetchAllImages = async (page = 1, limit = 50) => {
+  const res = await fetch(`${ADMIN_BASE}?page=${page}&limit=${limit}`, { 
     method: "GET", 
     headers: authHeaders(), 
   });

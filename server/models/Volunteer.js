@@ -17,4 +17,6 @@ const volunteerSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+volunteerSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model("Volunteer", volunteerSchema);

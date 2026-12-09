@@ -10,8 +10,11 @@ const partnershipSchema = new mongoose.Schema({
   duration: { type: String },
   capacity: { type: String },
   partnershipTypes: { type: [String], required: true },
-  status: { type: String, enum: ['active', 'inactive'], default: 'active' },
+  status: { type: String, enum: ['new', 'active', 'inactive'], default: 'new' },
   createdAt: { type: Date, default: Date.now }
 });
+
+partnershipSchema.index({ createdAt: -1 });
+partnershipSchema.index({ status: 1 });
 
 module.exports = mongoose.model("PartnershipProposal", partnershipSchema);

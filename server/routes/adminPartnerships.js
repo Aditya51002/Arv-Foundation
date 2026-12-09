@@ -3,15 +3,20 @@ const router = express.Router();
 const PartnershipProposal = require("../models/PartnershipProposal");
 const protectAdmin = require("../middleware/adminMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
+const { parsePagination } = require("../utils/pagination");
 
 // GET /api/admin/partnerships
 router.get(
   "/",
   protectAdmin,
-  asyncHandler(async (_req, res) => {
-    const proposals = await PartnershipProposal.find().sort({ createdAt: -1 });
+  asyncHandler(async (req, res) => {
+    const { page, limit, skip } = parsePagination(req.query);
+    const [proposals, total] = await Promise.all([
+      PartnershipProposal.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
+      PartnershipProposal.countDocuments(),
+    ]);
 
-    const data = proposals.map((p) => ({
+    const items = proposals.map((p) => ({
       _id: p._id,
       organizationName: p.organizationName,
       contactPerson: p.contactName,
@@ -22,11 +27,11 @@ router.get(
       description: p.offerDetails,
       duration: p.duration,
       expectedScale: p.capacity,
-      status: p.status || "active",
+      status: p.status || "new",
       createdAt: p.createdAt,
     }));
 
-    return res.status(200).json(data);
+    return res.status(200).json({ items, total, page, limit });
   })
 );
 
@@ -36,10 +41,10 @@ router.patch(
   protectAdmin,
   asyncHandler(async (req, res) => {
     const { status } = req.body;
-    if (!status || !["active", "inactive"].includes(status)) {
+    if (!status || !["new", "active", "inactive"].includes(status)) {
       return res.status(400).json({
         success: false,
-        message: "Valid status ('active' or 'inactive') is required",
+        message: "Valid status ('new', 'active', or 'inactive') is required",
       });
     }
 

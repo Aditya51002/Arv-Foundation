@@ -19,8 +19,8 @@ export const getDrives = async () => {
 };
 
 // 🔒 ADMIN: Used by Dashboard
-export const getAllDrivesAdmin = async () => {
-  const res = await fetch(ADMIN_BASE, {
+export const getAllDrivesAdmin = async (page = 1, limit = 50) => {
+  const res = await fetch(`${ADMIN_BASE}?page=${page}&limit=${limit}`, {
     headers: authHeaders() // Requires adminToken
   });
   if (!res.ok) throw new Error("Unauthorized");

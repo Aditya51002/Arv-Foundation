@@ -114,4 +114,8 @@ const certificateRequestSchema = new mongoose.Schema({
   },
 });
 
+certificateRequestSchema.index({ createdAt: -1 });
+certificateRequestSchema.index({ status: 1 });
+certificateRequestSchema.index({ user: 1 });
+
 module.exports = mongoose.model("CertificateRequest", certificateRequestSchema);

@@ -4,32 +4,37 @@ import { logoutAdmin } from "../../utils/adminAuth.js";
 import { API_URL } from "../../config.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import AddDriveModal from "../../components/AddDriveModal.jsx";
+import PaginationControls from "../../components/PaginationControls.jsx";
 import { MapPin, Clock, Trash2, ToggleLeft, ToggleRight, Plus } from "lucide-react";
 
 const AdminDrives = () => {
   const navigate = useNavigate();
   const [driveModalOpen, setDriveModalOpen] = useState(false);
   const [drives, setDrives] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const limit = 50;
 
-  // Fetch drives on mount
+  // Fetch drives on mount / page change
   useEffect(() => {
-    fetchDrives();
-  }, []);
+    fetchDrives(page);
+  }, [page]);
 
   // Fetch drives function
-  const fetchDrives = async () => {
+  const fetchDrives = async (targetPage = page) => {
     try {
-      // CHANGED: Use adminToken to match Login logic
       const token = localStorage.getItem("adminToken");
 
-      const res = await fetch(`${API_URL}/api/admin/drives`, {
+      const res = await fetch(`${API_URL}/api/admin/drives?page=${targetPage}&limit=${limit}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       const data = await res.json();
 
       if (res.ok) {
-        setDrives(data);
+        const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+        setDrives(items);
+        setTotal(data?.total ?? items.length);
       } else {
         console.error(data.message);
       }
@@ -40,7 +45,7 @@ const AdminDrives = () => {
 
   // Refresh drives helper
   const refreshDrives = () => {
-    fetchDrives();
+    fetchDrives(page);
   };
 
   // Logout
@@ -104,7 +109,7 @@ const AdminDrives = () => {
         <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-6">
           <div className="glass-card p-3 sm:p-5 border border-slate-300 rounded-2xl">
             <p className="text-[10px] sm:text-xs uppercase tracking-wide text-slate-500">Total Drives</p>
-            <p className="mt-1 sm:mt-2 text-xl sm:text-3xl font-semibold text-amber-600">{drives.length}</p>
+            <p className="mt-1 sm:mt-2 text-xl sm:text-3xl font-semibold text-amber-600">{total}</p>
           </div>
           <div className="glass-card p-3 sm:p-5 border border-slate-300 rounded-2xl">
             <p className="text-[10px] sm:text-xs uppercase tracking-wide text-slate-500">Active Drives</p>
@@ -132,67 +137,70 @@ const AdminDrives = () => {
 
         {/* Published Drives List */}
         {drives.length > 0 ? (
-          <div className="space-y-3 max-h-[55vh] sm:max-h-[600px] overflow-y-auto scrollbar-thin pr-1">
-            {drives.map((drive) => (
-              <div
-                key={drive._id}
-                className={`glass-card p-4 border rounded-2xl flex flex-col sm:flex-row gap-4 items-start ${
-                  drive.active ? "border-emerald-400/30" : "border-slate-300 opacity-60"
-                }`}
-              >
-                {drive.image && (
-                  <img
-                    src={drive.image}
-                    alt={drive.category}
-                    className="w-full sm:w-24 h-20 object-cover rounded-lg flex-shrink-0"
-                  />
-                )}
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="pill text-xs">{drive.category}</span>
-                    {drive.active && (
-                      <span className="text-xs text-emerald-600 bg-emerald-400/10 px-2 py-0.5 rounded-full">
-                        Active
+          <>
+            <div className="space-y-3 max-h-[55vh] sm:max-h-[600px] overflow-y-auto scrollbar-thin pr-1">
+              {drives.map((drive) => (
+                <div
+                  key={drive._id}
+                  className={`glass-card p-4 border rounded-2xl flex flex-col sm:flex-row gap-4 items-start ${
+                    drive.active ? "border-emerald-400/30" : "border-slate-300 opacity-60"
+                  }`}
+                >
+                  {drive.image && (
+                    <img
+                      src={drive.image}
+                      alt={drive.category}
+                      className="w-full sm:w-24 h-20 object-cover rounded-lg flex-shrink-0"
+                    />
+                  )}
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="pill text-xs">{drive.category}</span>
+                      {drive.active && (
+                        <span className="text-xs text-emerald-600 bg-emerald-400/10 px-2 py-0.5 rounded-full">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-slate-700 line-clamp-2">{drive.description}</p>
+                    <div className="flex items-center gap-4 text-xs text-slate-500">
+                      <span className="flex items-center gap-1">
+                        <MapPin size={12} /> {drive.location}
                       </span>
-                    )}
+                      <span className="flex items-center gap-1">
+                        <Clock size={12} />{" "}
+                        {new Date(drive.dateTime).toLocaleString("en-IN", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </span>
+                    </div>
                   </div>
-                  <p className="text-sm text-slate-700 line-clamp-2">{drive.description}</p>
-                  <div className="flex items-center gap-4 text-xs text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <MapPin size={12} /> {drive.location}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Clock size={12} />{" "}
-                      {new Date(drive.dateTime).toLocaleString("en-IN", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </span>
+                  <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+                    <button
+                      onClick={() => handleToggleDrive(drive._id)}
+                      title={drive.active ? "Deactivate" : "Activate"}
+                      className="p-2 rounded-lg hover:bg-white/90 transition text-slate-500 hover:text-slate-800"
+                    >
+                      {drive.active ? (
+                        <ToggleRight size={20} className="text-emerald-600" />
+                      ) : (
+                        <ToggleLeft size={20} />
+                      )}
+                    </button>
+                    <button
+                      onClick={() => handleDeleteDrive(drive._id)}
+                      title="Delete drive"
+                      className="p-2 rounded-lg hover:bg-red-500/10 transition text-slate-500 hover:text-red-500"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
-                  <button
-                    onClick={() => handleToggleDrive(drive._id)}
-                    title={drive.active ? "Deactivate" : "Activate"}
-                    className="p-2 rounded-lg hover:bg-white/90 transition text-slate-500 hover:text-slate-800"
-                  >
-                    {drive.active ? (
-                      <ToggleRight size={20} className="text-emerald-600" />
-                    ) : (
-                      <ToggleLeft size={20} />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => handleDeleteDrive(drive._id)}
-                    title="Delete drive"
-                    className="p-2 rounded-lg hover:bg-red-500/10 transition text-slate-500 hover:text-red-500"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+            <PaginationControls page={page} limit={limit} total={total} onPageChange={setPage} />
+          </>
         ) : (
           <div className="text-center py-12">
             <div className="w-16 h-16 rounded-full bg-white/80 border border-slate-300 flex items-center justify-center mx-auto mb-4">

@@ -3,6 +3,7 @@ import { CheckCircle, XCircle, Trash2, Clock, Award, X, User, Calendar, FileText
 import { motion, AnimatePresence } from "framer-motion";
 import { API_URL } from "../../config";
 import { ngoConfig, getCertificateTitle } from "../../data/ngoConfig.js";
+import PaginationControls from "../../components/PaginationControls.jsx";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -143,18 +144,23 @@ const ApprovalModal = ({ req, onClose, onApprove }) => {
 
 const AdminCertificates = () => {
   const [requests, setRequests] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const limit = 50;
   const [loading, setLoading] = useState(true);
   const [approvalTarget, setApprovalTarget] = useState(null); // req object for modal
 
-  const fetchRequests = async () => {
+  const fetchRequests = async (targetPage = page) => {
     try {
       const adminToken = localStorage.getItem("adminToken");
-      const res = await fetch(`${API_URL}/api/admin/certificates`, {
+      const res = await fetch(`${API_URL}/api/admin/certificates?page=${targetPage}&limit=${limit}`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to load");
-      setRequests(Array.isArray(data) ? data : []);
+      const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+      setRequests(items);
+      setTotal(data?.total ?? items.length);
     } catch (err) {
       console.error(err);
       alert(err.message || "Failed to load certificate requests");
@@ -164,8 +170,8 @@ const AdminCertificates = () => {
   };
 
   useEffect(() => {
-    fetchRequests();
-  }, []);
+    fetchRequests(page);
+  }, [page]);
 
   // ── Approve (called from modal) ────────────────────────────────────────
   const handleApprove = async (id, overrides) => {
@@ -237,7 +243,7 @@ const AdminCertificates = () => {
       <div className="flex items-center gap-3">
         <Award size={22} className="text-amber-500" />
         <h1 className="text-2xl font-bold text-slate-800">Certificate Requests</h1>
-        <span className="ml-auto text-sm text-slate-500">{requests.length} total</span>
+        <span className="ml-auto text-sm text-slate-500">{total} total</span>
       </div>
 
       <div className="grid gap-4">
@@ -341,6 +347,8 @@ const AdminCertificates = () => {
           <p className="text-slate-500 text-sm py-8 text-center">No certificate requests found.</p>
         )}
       </div>
+
+      <PaginationControls page={page} limit={limit} total={total} onPageChange={setPage} />
 
       {/* Approval modal */}
       <AnimatePresence>

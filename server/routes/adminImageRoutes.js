@@ -4,14 +4,20 @@ const Image = require("../models/Image");
 const protectAdmin = require("../middleware/adminMiddleware");
 const { uploadImage } = require("../middleware/uploadMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
+const { parsePagination } = require("../utils/pagination");
+const { destroyCloudinaryAsset } = require("../utils/cloudinaryHelper");
 
 // GET all images (admin)
 router.get(
   "/",
   protectAdmin,
   asyncHandler(async (req, res) => {
-    const images = await Image.find().sort({ createdAt: -1 });
-    res.json(images);
+    const { page, limit, skip } = parsePagination(req.query);
+    const [items, total] = await Promise.all([
+      Image.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Image.countDocuments(),
+    ]);
+    res.json({ items, total, page, limit });
   })
 );
 
@@ -42,7 +48,12 @@ router.delete(
   "/:id",
   protectAdmin,
   asyncHandler(async (req, res) => {
-    await Image.findByIdAndDelete(req.params.id);
+    const image = await Image.findByIdAndDelete(req.params.id);
+    if (!image) {
+      return res.status(404).json({ success: false, message: "Image not found" });
+    }
+
+    await destroyCloudinaryAsset(image.filename, image.url);
     res.json({ message: "Image deleted" });
   })
 );

@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
+import PaginationControls from "../../components/PaginationControls.jsx";
 import { API_URL } from "../../config";
 import {
   Trash2,
@@ -22,35 +23,30 @@ import {
 const AdminInternships = () => {
   const navigate = useNavigate();
   const [internships, setInternships] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const limit = 50;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null); // id to confirm
   const [toast, setToast] = useState(null);
 
-  // ================= BACKEND INTEGRATION =================
-  // GET /api/admin/internships
-  // Replace the mock below with actual API call, e.g.:
-  //   const token = localStorage.getItem("adminToken");
-  //   const res = await fetch(`${API_URL}/api/admin/internships`, {
-  //     headers: { Authorization: `Bearer ${token}` },
-  //   });
-  //   const data = await res.json();
-  //   if (res.ok) setInternships(data);
-  // =======================================================
   useEffect(() => {
     const fetchInternships = async () => {
       try {
         setLoading(true);
         const token = localStorage.getItem("adminToken");
-        const res = await fetch(`${API_URL}/api/admin/internships`, {
+        const res = await fetch(`${API_URL}/api/admin/internships?page=${page}&limit=${limit}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data?.message || "Failed to load internship applications.");
         }
-        setInternships(Array.isArray(data) ? data : []);
+        const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+        setInternships(items);
+        setTotal(data?.total ?? items.length);
       } catch (_err) {
         setError("Failed to load internship applications.");
       } finally {
@@ -58,7 +54,7 @@ const AdminInternships = () => {
       }
     };
     fetchInternships();
-  }, []);
+  }, [page]);
 
   // Logout
   const handleLogout = () => {
@@ -146,7 +142,7 @@ const AdminInternships = () => {
           <>
             {/* Stats */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
-              <StatCard label="Total Applications" value={internships.length} />
+              <StatCard label="Total Applications" value={total} />
               <StatCard
                 label="Displayed"
                 value={filtered.length}
@@ -336,6 +332,7 @@ const AdminInternships = () => {
                 </p>
               </div>
             )}
+            <PaginationControls page={page} limit={limit} total={total} onPageChange={setPage} />
           </>
         )}
         </AdminLayout>

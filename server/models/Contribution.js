@@ -6,8 +6,15 @@ const ContributionSchema = new mongoose.Schema({
   phone: { type: String, required: true },
   message: { type: String, required: true },
   types: [{ type: String }], // e.g., ["volunteer", "donate-food"]
-  status: { type: String, default: "pending" }, // pending, contacted, completed
+  status: {
+    type: String,
+    enum: ["pending", "contacted", "completed"],
+    default: "pending",
+  },
   createdAt: { type: Date, default: Date.now }
 });
+
+ContributionSchema.index({ createdAt: -1 });
+ContributionSchema.index({ status: 1 });
 
 module.exports = mongoose.model("Contribution", ContributionSchema);

@@ -22,6 +22,10 @@ const driveSchema = new mongoose.Schema(
     image: {
       type: String
     },
+    imagePublicId: {
+      type: String,
+      default: null
+    },
     active: {
       type: Boolean,
       default: true   // 👈 IMPORTANT
@@ -33,5 +37,7 @@ const driveSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+driveSchema.index({ active: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Drive", driveSchema);

@@ -3,27 +3,70 @@ const router = express.Router();
 const Contribution = require("../models/Contribution");
 const protectAdmin = require("../middleware/adminMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
+const { parsePagination } = require("../utils/pagination");
 
 // GET /api/admin/contributions
 router.get(
   "/",
   protectAdmin,
-  asyncHandler(async (_req, res) => {
-    const contributions = await Contribution.find().sort({ createdAt: -1 });
+  asyncHandler(async (req, res) => {
+    const { page, limit, skip } = parsePagination(req.query);
+    const [contributions, total] = await Promise.all([
+      Contribution.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Contribution.countDocuments(),
+    ]);
 
-    const data = contributions.map((c) => ({
+    const items = contributions.map((c) => ({
       _id: c._id,
       fullName: c.name,
       email: c.email,
       phone: c.phone,
       message: c.message,
-      amount: null,
-      paymentId: Array.isArray(c.types) ? c.types.join(", ") : "",
+      types: Array.isArray(c.types) ? c.types : [],
       date: c.createdAt,
-      status: c.status === "completed" ? "success" : "pending",
+      status: c.status || "pending",
     }));
 
-    return res.status(200).json(data);
+    return res.status(200).json({ items, total, page, limit });
+  })
+);
+
+// PATCH /api/admin/contributions/:id
+router.patch(
+  "/:id",
+  protectAdmin,
+  asyncHandler(async (req, res) => {
+    const { status } = req.body;
+    if (!status || !["pending", "contacted", "completed"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid status ('pending', 'contacted', or 'completed') is required",
+      });
+    }
+
+    const updated = await Contribution.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: "Contribution not found" });
+    }
+
+    return res.status(200).json({
+      message: "Status updated successfully",
+      contribution: {
+        _id: updated._id,
+        fullName: updated.name,
+        email: updated.email,
+        phone: updated.phone,
+        message: updated.message,
+        types: Array.isArray(updated.types) ? updated.types : [],
+        date: updated.createdAt,
+        status: updated.status,
+      },
+    });
   })
 );
 

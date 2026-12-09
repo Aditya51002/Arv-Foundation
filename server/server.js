@@ -47,8 +47,8 @@ app.use("/api/admin/images", require("./routes/adminImageRoutes"));
 app.use("/api/images", require("./routes/imageRoutes"));
 
 // Drive Routes
-app.use("/api/admin/drives", require("./routes/driveRoutes"));
-app.use("/api/drives", require("./routes/driveRoutes"));
+app.use("/api/admin/drives", require("./routes/adminDrives"));
+app.use("/api/drives", require("./routes/drivesPublic"));
 
 // Other Routes
 app.use("/api/auth", require("./routes/auth"));
@@ -140,7 +140,10 @@ async function connectToMongo() {
   }
 }
 
-connectToMongo().then(() => {
+const { seedContentIfEmpty } = require("./seed/defaultContent");
+
+connectToMongo().then(async () => {
+  await seedContentIfEmpty();
   app.listen(env.port, () => console.log(`Server running on port ${env.port}`));
 });
 

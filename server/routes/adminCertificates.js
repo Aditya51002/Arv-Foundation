@@ -1,36 +1,37 @@
 const express = require("express");
 const router = express.Router();
 const CertificateRequest = require("../models/CertificateRequest");
+const Counter = require("../models/Counter");
 const protectAdmin = require("../middleware/adminMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
+const { parsePagination } = require("../utils/pagination");
 
 // Apply admin protection to all routes in this file
 router.use(protectAdmin);
 
 // ── Helper: generate a unique certificate number ───────────────────────────
-/**
- * Generates a certificate number of the form ARV/<YYYY>/<NNN>.
- * The sequence NNN counts documents that already have a certificateNumber
- * with this year's prefix, then increments by 1.
- * This is safe for low-volume NGO usage; for high concurrency a DB counter
- * collection with findOneAndUpdate would be needed.
- */
 async function generateCertificateNumber() {
   const year = new Date().getFullYear();
-  const prefix = `ARV/${year}/`;
-  const count = await CertificateRequest.countDocuments({
-    certificateNumber: { $regex: `^${prefix}` },
-  });
-  const sequence = String(count + 1).padStart(4, "0"); // e.g. "0001"
-  return `${prefix}${sequence}`;
+  const counterId = `cert-${year}`;
+  const counter = await Counter.findOneAndUpdate(
+    { _id: counterId },
+    { $inc: { seq: 1 } },
+    { upsert: true, new: true }
+  );
+  const sequence = String(counter.seq).padStart(4, "0"); // e.g. "0001"
+  return `ARV/${year}/${sequence}`;
 }
 
 // ── GET /api/admin/certificates ────────────────────────────────────────────
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    const requests = await CertificateRequest.find().sort({ createdAt: -1 });
-    res.json(requests);
+    const { page, limit, skip } = parsePagination(req.query);
+    const [items, total] = await Promise.all([
+      CertificateRequest.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
+      CertificateRequest.countDocuments(),
+    ]);
+    res.json({ items, total, page, limit });
   })
 );
 
