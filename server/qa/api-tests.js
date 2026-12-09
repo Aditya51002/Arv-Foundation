@@ -4,16 +4,23 @@ const path = require("path");
 const jwt = require("jsonwebtoken");
 
 const BASE_URL = process.env.API_BASE_URL || "http://localhost:5000";
-const JWT_SECRET = process.env.JWT_SECRET || "test-only-jwt-secret-change-me";
+const JWT_SECRET = process.env.JWT_SECRET;
 
 const ASSETS_DIR = path.join(__dirname, "..", "tmp_test_assets");
 const IMAGE_PATH = path.join(ASSETS_DIR, "test.png");
 const PDF_PATH = path.join(ASSETS_DIR, "test.pdf");
 
-const ADMIN_EMAIL = "arvcreation@gmail.com";
-const ADMIN_PASSWORD = "Admin@123";
-const USER_EMAIL = "adityamaurya510@gmail.com";
-const USER_PASSWORD = "Aditya510@";
+const ADMIN_EMAIL = process.env.QA_ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.QA_ADMIN_PASSWORD;
+const USER_EMAIL = process.env.QA_USER_EMAIL;
+const USER_PASSWORD = process.env.QA_USER_PASSWORD;
+
+if (!JWT_SECRET || !ADMIN_EMAIL || !ADMIN_PASSWORD || !USER_EMAIL || !USER_PASSWORD) {
+  console.error(
+    "Missing required QA env vars: JWT_SECRET, QA_ADMIN_EMAIL, QA_ADMIN_PASSWORD, QA_USER_EMAIL, QA_USER_PASSWORD"
+  );
+  process.exit(1);
+}
 
 const results = [];
   
