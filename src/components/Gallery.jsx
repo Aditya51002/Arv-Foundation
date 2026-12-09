@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ZoomIn, Loader2 } from "lucide-react";
-import { fetchAllPlacedImages } from "../utils/imageApi.js"; 
+import { getPlacedImagesShared } from "../utils/usePlacedImages.js"; 
 
 const Gallery = () => {
     const [images, setImages] = useState([]);
@@ -9,7 +9,7 @@ const Gallery = () => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetchAllPlacedImages() 
+        getPlacedImagesShared()
             .then((data) => setImages(Array.isArray(data) ? data : []))
             .catch(() => setImages([]))
             .finally(() => setLoading(false));

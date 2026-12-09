@@ -63,6 +63,8 @@ const Contact = require("../models/Contact");
 const Drive = require("../models/Drive");
 const Volunteer = require("../models/Volunteer");
 const Subscriber = require("../models/Subscriber");
+const Content = require("../models/Content");
+const cache = require("../utils/cache");
 const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
 const { sendNewsletterEmail } = require("../services/mailer");
 
@@ -750,5 +752,68 @@ describe("Rate Limiting", () => {
     } finally {
       process.env.NODE_ENV = prevEnv;
     }
+  });
+});
+
+describe("Caching & Cache-Control", () => {
+  it("coalesces parallel GETs to /api/content into one DB query and sets Cache-Control", async () => {
+    cache.clear();
+    const findSpy = jest.spyOn(Content, "find");
+    try {
+      const [res1, res2] = await Promise.all([
+        request(app).get("/api/content"),
+        request(app).get("/api/content"),
+      ]);
+      expect(res1.status).toBe(200);
+      expect(res2.status).toBe(200);
+      expect(findSpy).toHaveBeenCalledTimes(1);
+      expect(res1.headers["cache-control"]).toBe("public, max-age=60, stale-while-revalidate=600");
+    } finally {
+      findSpy.mockRestore();
+    }
+  });
+
+  it("clears content cache on admin update so the next GET returns the updated value", async () => {
+    cache.clear("content:");
+    await Content.findOneAndUpdate(
+      { key: "home:test:banner" },
+      { value: "Initial Banner", type: "text" },
+      { upsert: true }
+    );
+
+    const first = await request(app).get("/api/content");
+    expect(first.status).toBe(200);
+    expect(first.body.content["home:test:banner"].value).toBe("Initial Banner");
+
+    const updateRes = await request(app)
+      .put(`/api/admin/content/${encodeURIComponent("home:test:banner")}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ value: "Updated Banner", type: "text" });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.headers["cache-control"]).toBe("no-store");
+
+    const second = await request(app).get("/api/content");
+    expect(second.status).toBe(200);
+    expect(second.body.content["home:test:banner"].value).toBe("Updated Banner");
+  });
+
+  it("sets public Cache-Control on /api/images and /api/drives public GETs and no-store on admin GETs", async () => {
+    const publicEndpoints = [
+      "/api/images",
+      "/api/images/placed",
+      "/api/drives/public",
+      "/api/drives/latest",
+    ];
+    for (const ep of publicEndpoints) {
+      const res = await request(app).get(ep);
+      expect(res.status).toBe(200);
+      expect(res.headers["cache-control"]).toBe("public, max-age=60, stale-while-revalidate=600");
+    }
+
+    const adminRes = await request(app)
+      .get("/api/admin/content")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.headers["cache-control"]).toBe("no-store");
   });
 });

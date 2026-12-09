@@ -3,6 +3,7 @@ const router = express.Router();
 const Image = require("../models/Image");
 const { publicGetLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
+const cache = require("../utils/cache");
 
 router.use(publicGetLimiter);
 
@@ -15,8 +16,11 @@ function escapeRegex(value) {
 // GET all images
 router.get(
   "/",
-  asyncHandler(async (req, res) => {
-    const images = await Image.find().sort({ createdAt: -1 });
+  asyncHandler(async (_req, res) => {
+    const images = await cache.getOrSet("images:all", () =>
+      Image.find().sort({ createdAt: -1 }).lean()
+    );
+    res.set("Cache-Control", cache.PUBLIC_CACHE_CONTROL);
     res.json(images);
   })
 );
@@ -34,9 +38,12 @@ router.get(
     }
 
     const escaped = escapeRegex(prefix);
-    const images = await Image.find({
-      placement: { $regex: `^${escaped}` },
-    });
+    const images = await cache.getOrSet(`images:placement:${prefix}`, () =>
+      Image.find({
+        placement: { $regex: `^${escaped}` },
+      }).lean()
+    );
+    res.set("Cache-Control", cache.PUBLIC_CACHE_CONTROL);
     res.json(images);
   })
 );
@@ -44,11 +51,15 @@ router.get(
 // GET all placed images
 router.get(
   "/placed",
-  asyncHandler(async (req, res) => {
-    const images = await Image.find({
-      placement: { $ne: null },
-    }).sort({ placement: 1 });
-
+  asyncHandler(async (_req, res) => {
+    const images = await cache.getOrSet("images:placed", () =>
+      Image.find({
+        placement: { $ne: null },
+      })
+        .sort({ placement: 1 })
+        .lean()
+    );
+    res.set("Cache-Control", cache.PUBLIC_CACHE_CONTROL);
     res.json(images);
   })
 );

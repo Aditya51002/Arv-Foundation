@@ -7,6 +7,7 @@ import { api } from "../../utils/apiClient.js";
 
 // API & Utilities
 import { fetchAllImages, uploadImages, deleteImage, assignImagePlacement } from "../../utils/imageApi.js";
+import { clearImageCache } from "../../utils/usePlacedImages.js";
 import { getPages, getSections, getSlots, makePlacementKey, getSlotLabel } from "../../data/imageSlots.js";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB limit
@@ -63,6 +64,7 @@ const AdminGallery = ({ onLogout }) => {
 			});
 
 			setUploadModal(false);
+			clearImageCache();
 			await loadImages();
 		} catch (err) {
 			console.error("Upload failed:", err);
@@ -83,6 +85,7 @@ const AdminGallery = ({ onLogout }) => {
             const placementKey = makePlacementKey(selectedPage, selectedSection, slotValue);
             
             await assignImagePlacement(placementModal._id, placementKey);
+            clearImageCache();
             setPlacementModal(null);
             await loadImages(); 
         } catch (err) {
@@ -143,7 +146,7 @@ const AdminGallery = ({ onLogout }) => {
                                 <div className="flex gap-2">
                                     <button onClick={() => { setPlacementModal(image); setSelectedPage(""); setSelectedSection(""); setSelectedSlot(null); }}
                                         className="flex-1 bg-white/90 text-slate-800 text-[10px] py-1.5 rounded-lg hover:bg-slate-200">Assign</button>
-                                    <button onClick={() => deleteImage(image._id).then(() => loadImages(page))} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 size={14}/></button>
+                                    <button onClick={() => deleteImage(image._id).then(() => { clearImageCache(); return loadImages(page); })} className="p-1.5 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 size={14}/></button>
                                 </div>
                             </div>
                         ))}

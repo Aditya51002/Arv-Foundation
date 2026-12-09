@@ -3,6 +3,7 @@ const router = express.Router();
 const Drive = require("../models/Drive");
 const { publicGetLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
+const cache = require("../utils/cache");
 
 router.use(publicGetLimiter);
 
@@ -10,7 +11,10 @@ router.use(publicGetLimiter);
 router.get(
   "/public",
   asyncHandler(async (_req, res) => {
-    const drives = await Drive.find({ active: true }).sort({ createdAt: -1 });
+    const drives = await cache.getOrSet("drives:public", () =>
+      Drive.find({ active: true }).sort({ createdAt: -1 }).lean()
+    );
+    res.set("Cache-Control", cache.PUBLIC_CACHE_CONTROL);
     res.json(drives);
   })
 );
@@ -19,7 +23,10 @@ router.get(
 router.get(
   "/latest",
   asyncHandler(async (_req, res) => {
-    const drive = await Drive.findOne({ active: true }).sort({ createdAt: -1 });
+    const drive = await cache.getOrSet("drives:latest", () =>
+      Drive.findOne({ active: true }).sort({ createdAt: -1 }).lean()
+    );
+    res.set("Cache-Control", cache.PUBLIC_CACHE_CONTROL);
     res.json(drive);
   })
 );

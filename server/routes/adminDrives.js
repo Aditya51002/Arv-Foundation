@@ -11,6 +11,7 @@ const {
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { destroyCloudinaryAsset } = require("../utils/cloudinaryHelper");
+const cache = require("../utils/cache");
 
 const createDriveValidators = [
   body("category")
@@ -110,6 +111,7 @@ router.post(
       createdBy: req.adminId,
     });
     await drive.save();
+    cache.clear("drives:");
     res.status(201).json(drive);
   })
 );
@@ -125,6 +127,7 @@ router.put(
 
     drive.active = !drive.active;
     await drive.save();
+    cache.clear("drives:");
     res.json(drive);
   })
 );
@@ -158,6 +161,7 @@ router.put(
     }
 
     await drive.save();
+    cache.clear("drives:");
     res.json(drive);
   })
 );
@@ -172,6 +176,7 @@ router.delete(
     }
 
     await destroyCloudinaryAsset(drive.imagePublicId, drive.image);
+    cache.clear("drives:");
     res.json({ message: "Drive deleted successfully" });
   })
 );

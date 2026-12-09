@@ -38,6 +38,10 @@ app.get("/healthz", (_req, res) => {
 });
 
 // Routes (rate limiters are applied per route rather than globally on /api)
+app.use("/api/admin", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 app.use("/api/admin/images", require("./routes/adminImageRoutes"));
 app.use("/api/images", require("./routes/imageRoutes"));
 

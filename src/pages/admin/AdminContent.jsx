@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import { fetchAllContent, updateContent, batchUpdateContent, resetContentToDefaults, getContentStats } from "../../utils/contentApi.js";
+import { clearContentCache } from "../../utils/useDynamicContent.js";
 import { 
   getContentPages, 
   getContentSections, 
@@ -113,6 +114,7 @@ const AdminContent = ({ onLogout }) => {
     setSaving(true);
     try {
       await updateContent(editModal.key, editModal.value, editModal.type);
+      clearContentCache();
       await loadContent(); // Refresh the data
       setEditModal(null);
       showToast("Content updated successfully!");
@@ -134,6 +136,7 @@ const AdminContent = ({ onLogout }) => {
     setSaving(true);
     try {
       await resetContentToDefaults(page);
+      clearContentCache();
       await loadContent();
       showToast(page ? `${page} content reset successfully!` : "All content reset successfully!");
     } catch (error) {

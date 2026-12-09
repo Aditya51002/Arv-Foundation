@@ -6,6 +6,7 @@
 const Content = require("../models/Content");
 const DOMPurify = require("isomorphic-dompurify");
 const asyncHandler = require("../utils/asyncHandler");
+const cache = require("../utils/cache");
 const { DEFAULT_CONTENT, seedContentIfEmpty } = require("../seed/defaultContent");
 
 // GET /api/admin/content
@@ -49,6 +50,7 @@ const updateContent = asyncHandler(async (req, res) => {
     { value, type },
     { upsert: true, new: true }
   );
+  cache.clear("content:");
 
   res.json({
     success: true,
@@ -88,6 +90,7 @@ const batchUpdateContent = asyncHandler(async (req, res) => {
   if (bulkOps.length > 0) {
     await Content.bulkWrite(bulkOps);
   }
+  cache.clear("content:");
 
   res.json({
     success: true,
@@ -121,6 +124,7 @@ const resetContent = asyncHandler(async (req, res) => {
     if (bulkOps.length > 0) {
       await Content.bulkWrite(bulkOps);
     }
+    cache.clear("content:");
 
     res.json({
       success: true,
@@ -130,6 +134,7 @@ const resetContent = asyncHandler(async (req, res) => {
   } else {
     await Content.deleteMany({});
     await seedContentIfEmpty();
+    cache.clear("content:");
 
     res.json({
       success: true,

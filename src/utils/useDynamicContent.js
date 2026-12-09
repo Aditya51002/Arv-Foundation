@@ -1,23 +1,51 @@
 /**
  * Custom hook for fetching and managing dynamic content
- * Provides content with fallbacks and caching
+ * Provides content with fallbacks and shared in-flight + TTL caching
  */
 
 import { useState, useEffect, useRef } from "react";
 import { fetchAllContent } from "./contentApi.js";
 
-// Content cache to avoid repeated API calls
+// Content cache to avoid repeated API calls and coalesce concurrent mounts
 const contentCache = {
   data: null,
   timestamp: 0,
-  expiry: 5 * 60 * 1000, // 5 minutes cache
+  expiry: 60 * 1000, // 60 seconds cache
+  promise: null,
+};
+
+const getSharedContent = () => {
+  const now = Date.now();
+  if (contentCache.data && now - contentCache.timestamp < contentCache.expiry) {
+    return Promise.resolve(contentCache.data);
+  }
+
+  if (!contentCache.promise) {
+    const requestPromise = fetchAllContent()
+      .then((allContent) => {
+        if (contentCache.promise === requestPromise) {
+          contentCache.data = allContent;
+          contentCache.timestamp = Date.now();
+        }
+        return allContent;
+      })
+      .finally(() => {
+        if (contentCache.promise === requestPromise) {
+          contentCache.promise = null;
+        }
+      });
+
+    contentCache.promise = requestPromise;
+  }
+
+  return contentCache.promise;
 };
 
 /**
  * Hook to get dynamic content for a specific key
  * @param {string} contentKey - Format: "page:section:field"
  * @param {string} fallback - Fallback content if dynamic content not available
- * @returns {string} The content value
+ * @returns {{ content: string, loading: boolean }} The content value and loading state
  */
 export const useDynamicContent = (contentKey, fallback = "") => {
   const [content, setContent] = useState(fallback);
@@ -35,22 +63,7 @@ export const useDynamicContent = (contentKey, fallback = "") => {
     const loadContent = async () => {
       try {
         setLoading(true);
-        
-        // Check cache first
-        const now = Date.now();
-        if (contentCache.data && (now - contentCache.timestamp) < contentCache.expiry) {
-          if (isMountedRef.current) {
-            const dynamicContent = contentCache.data[contentKey];
-            setContent(dynamicContent?.value || fallback);
-            setLoading(false);
-          }
-          return;
-        }
-
-        // Fetch fresh data
-        const allContent = await fetchAllContent();
-        contentCache.data = allContent;
-        contentCache.timestamp = now;
+        const allContent = await getSharedContent();
 
         if (isMountedRef.current) {
           const dynamicContent = allContent[contentKey];
@@ -94,30 +107,11 @@ export const useBulkDynamicContent = (contentKeys, fallbacks = {}) => {
     const loadContent = async () => {
       try {
         setLoading(true);
-        
-        // Check cache first
-        const now = Date.now();
-        if (contentCache.data && (now - contentCache.timestamp) < contentCache.expiry) {
-          if (isMountedRef.current) {
-            const result = {};
-            contentKeys.forEach(key => {
-              const dynamicContent = contentCache.data[key];
-              result[key] = dynamicContent?.value || fallbacks[key] || "";
-            });
-            setContent(result);
-            setLoading(false);
-          }
-          return;
-        }
-
-        // Fetch fresh data
-        const allContent = await fetchAllContent();
-        contentCache.data = allContent;
-        contentCache.timestamp = now;
+        const allContent = await getSharedContent();
 
         if (isMountedRef.current) {
           const result = {};
-          contentKeys.forEach(key => {
+          contentKeys.forEach((key) => {
             const dynamicContent = allContent[key];
             result[key] = dynamicContent?.value || fallbacks[key] || "";
           });
@@ -125,10 +119,10 @@ export const useBulkDynamicContent = (contentKeys, fallbacks = {}) => {
           setLoading(false);
         }
       } catch (error) {
-        console.warn(`Failed to load bulk dynamic content:`, error);
+        console.warn("Failed to load bulk dynamic content:", error);
         if (isMountedRef.current) {
           const result = {};
-          contentKeys.forEach(key => {
+          contentKeys.forEach((key) => {
             result[key] = fallbacks[key] || "";
           });
           setContent(result);
@@ -168,45 +162,19 @@ export const useSectionContent = (page, section, fallbacks = {}) => {
     const loadContent = async () => {
       try {
         setLoading(true);
-        
-        // Check cache first
-        const now = Date.now();
-        if (contentCache.data && (now - contentCache.timestamp) < contentCache.expiry) {
-          if (isMountedRef.current) {
-            const result = {};
-            const prefix = `${page}:${section}:`;
-            
-            // Find all content keys for this section
-            Object.keys(contentCache.data).forEach(key => {
-              if (key.startsWith(prefix)) {
-                const field = key.substring(prefix.length);
-                result[field] = contentCache.data[key]?.value || fallbacks[field] || "";
-              }
-            });
-            
-            setContent(result);
-            setLoading(false);
-          }
-          return;
-        }
-
-        // Fetch fresh data
-        const allContent = await fetchAllContent();
-        contentCache.data = allContent;
-        contentCache.timestamp = now;
+        const allContent = await getSharedContent();
 
         if (isMountedRef.current) {
           const result = {};
           const prefix = `${page}:${section}:`;
-          
-          // Find all content keys for this section
-          Object.keys(allContent).forEach(key => {
+
+          Object.keys(allContent).forEach((key) => {
             if (key.startsWith(prefix)) {
               const field = key.substring(prefix.length);
               result[field] = allContent[key]?.value || fallbacks[field] || "";
             }
           });
-          
+
           setContent(result);
           setLoading(false);
         }
@@ -231,6 +199,7 @@ export const useSectionContent = (page, section, fallbacks = {}) => {
 export const clearContentCache = () => {
   contentCache.data = null;
   contentCache.timestamp = 0;
+  contentCache.promise = null;
 };
 
 /**
@@ -241,7 +210,7 @@ export const updateContentCache = (contentKey, newValue) => {
     contentCache.data[contentKey] = {
       ...contentCache.data[contentKey],
       value: newValue,
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     };
   }
 };

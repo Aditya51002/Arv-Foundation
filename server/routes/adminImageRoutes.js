@@ -6,6 +6,7 @@ const { uploadImage } = require("../middleware/uploadMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { destroyCloudinaryAsset } = require("../utils/cloudinaryHelper");
+const cache = require("../utils/cache");
 
 // GET all images (admin)
 router.get(
@@ -39,6 +40,7 @@ router.post(
     }));
 
     const savedImages = await Image.insertMany(imageDocs);
+    cache.clear("images:");
     res.status(201).json(savedImages);
   })
 );
@@ -54,6 +56,7 @@ router.delete(
     }
 
     await destroyCloudinaryAsset(image.filename, image.url);
+    cache.clear("images:");
     res.json({ message: "Image deleted" });
   })
 );
@@ -79,6 +82,7 @@ router.patch(
       return res.status(404).json({ success: false, message: "Image not found" });
     }
 
+    cache.clear("images:");
     res.json(image);
   })
 );
