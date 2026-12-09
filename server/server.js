@@ -68,6 +68,10 @@ app.use("/api/sections", require("./routes/sectionRoutes"));
 // Admin contributions API route
 app.use("/api/admin/contributions", require("./routes/adminContributions"));
 app.use("/api/contributions", require("./routes/contribution.routes"));
+// Admin contacts, volunteers, subscribers API routes
+app.use("/api/admin/contacts", require("./routes/adminContacts"));
+app.use("/api/admin/volunteers", require("./routes/adminVolunteers"));
+app.use("/api/admin/subscribers", require("./routes/adminSubscribers"));
 // Admin content management API route
 app.use("/api/admin/content", require("./routes/adminContent"));
 app.use("/api/content", require("./routes/publicContent"));

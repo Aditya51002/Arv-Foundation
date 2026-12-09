@@ -5,6 +5,7 @@ const Subscriber = require("../models/Subscriber");
 const rateLimit = require("express-rate-limit");
 const { validate } = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
+const { verifyUnsubscribeToken } = require("../utils/unsubscribeToken");
 
 // Simple rate limit to prevent subscription spamming
 const subscribeLimiter = rateLimit({
@@ -54,6 +55,26 @@ router.post(
     res.status(201).json({
       success: true,
       message: "Successfully subscribed to the newsletter!",
+    });
+  })
+);
+
+// GET /api/newsletter/unsubscribe?token=...
+router.get(
+  "/unsubscribe",
+  asyncHandler(async (req, res) => {
+    const email = verifyUnsubscribeToken(req.query.token);
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired unsubscribe token",
+      });
+    }
+
+    await Subscriber.findOneAndUpdate({ email }, { active: false });
+    res.status(200).json({
+      success: true,
+      message: "You have been unsubscribed from the newsletter.",
     });
   })
 );

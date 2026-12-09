@@ -13,10 +13,16 @@ const volunteerSchema = new mongoose.Schema(
     message: {
       type: String,
     },
+    status: {
+      type: String,
+      enum: ["new", "contacted", "closed"],
+      default: "new",
+    },
   },
   { timestamps: true }
 );
 
 volunteerSchema.index({ createdAt: -1 });
+volunteerSchema.index({ status: 1 });
 
 module.exports = mongoose.model("Volunteer", volunteerSchema);

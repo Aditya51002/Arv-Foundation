@@ -37,6 +37,9 @@ import AdminInternships from "./pages/admin/AdminInternships.jsx";
 import AdminPartnerships from "./pages/admin/AdminPartnerships.jsx";
 import AdminContributions from "./pages/admin/AdminContributions.jsx";
 import AdminCertificates from "./pages/admin/AdminCertificates.jsx";
+import AdminContacts from "./pages/admin/AdminContacts.jsx";
+import AdminVolunteers from "./pages/admin/AdminVolunteers.jsx";
+import AdminSubscribers from "./pages/admin/AdminSubscribers.jsx";
 
 // Scroll to top on route change
 const ScrollToTop = () => {
@@ -150,6 +153,30 @@ const AppShell = () => {
             element={
               <AdminProtectedRoute>
                 <AdminCertificates />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/contacts"
+            element={
+              <AdminProtectedRoute>
+                <AdminContacts />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/volunteers"
+            element={
+              <AdminProtectedRoute>
+                <AdminVolunteers />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/subscribers"
+            element={
+              <AdminProtectedRoute>
+                <AdminSubscribers />
               </AdminProtectedRoute>
             }
           />

@@ -19,4 +19,6 @@ const subscriberSchema = new mongoose.Schema({
   }
 });
 
+subscriberSchema.index({ subscribedAt: -1 });
+
 module.exports = mongoose.model('Subscriber', subscriberSchema);

@@ -25,6 +25,12 @@ const contactSchema = new mongoose.Schema({
     trim: true
   },
 
+  status: {
+    type: String,
+    enum: ["new", "contacted", "closed"],
+    default: "new"
+  },
+
   createdAt: {
     type: Date,
     default: Date.now
@@ -32,5 +38,6 @@ const contactSchema = new mongoose.Schema({
 });
 
 contactSchema.index({ createdAt: -1 });
+contactSchema.index({ status: 1 });
 
 module.exports = mongoose.model("Contact", contactSchema);

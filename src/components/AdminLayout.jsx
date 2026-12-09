@@ -10,6 +10,9 @@ const navItems = [
   { label: "Internships", to: "/admin/internships" },
   { label: "Partnerships", to: "/admin/partnerships" },
   { label: "Contributions", to: "/admin/contributions" },
+  { label: "Contacts", to: "/admin/contacts" },
+  { label: "Volunteers", to: "/admin/volunteers" },
+  { label: "Subscribers", to: "/admin/subscribers" },
 ];
 
 const AdminLayout = ({ title, subtitle, onLogout, children }) => {

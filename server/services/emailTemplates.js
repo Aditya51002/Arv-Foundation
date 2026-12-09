@@ -262,6 +262,27 @@ function partnershipAdminTemplate({
   };
 }
 
+function newsletterTemplate({ subject, bodyText, unsubscribeUrl }) {
+  const safeSubject = sanitizeSubject(subject);
+  const safeBody = escapeHtml(bodyText).replace(/\n/g, "<br/>");
+  const safeUnsubscribeUrl = escapeHtml(unsubscribeUrl);
+
+  return {
+    subject: safeSubject,
+    html: `
+      <div style="font-family: sans-serif; max-width: 600px; color: #333; line-height: 1.6; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+        <h2 style="margin-top: 0; color: #059669;">${escapeHtml(safeSubject)}</h2>
+        <div>${safeBody}</div>
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="font-size: 12px; color: #64748b; text-align: center;">
+          You received this email because you subscribed to ARV Foundation updates.
+          <a href="${safeUnsubscribeUrl}" style="color: #059669;">Unsubscribe</a>
+        </p>
+      </div>
+    `,
+  };
+}
+
 module.exports = {
   escapeHtml,
   contactConfirmationTemplate,
@@ -272,4 +293,5 @@ module.exports = {
   internshipApplicantTemplate,
   internshipAdminTemplate,
   partnershipAdminTemplate,
+  newsletterTemplate,
 };

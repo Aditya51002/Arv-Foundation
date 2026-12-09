@@ -10,7 +10,9 @@ const {
   internshipApplicantTemplate,
   internshipAdminTemplate,
   partnershipAdminTemplate,
+  newsletterTemplate,
 } = require("./emailTemplates");
+const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -105,6 +107,19 @@ function sendPartnershipNotification(proposal) {
   });
 }
 
+function sendNewsletterEmail({ to, subject, bodyText, baseUrl }) {
+  const token = signUnsubscribeEmail(to);
+  const origin = (baseUrl || env.frontendUrls[0] || "").replace(/\/+$/, "");
+  const unsubscribeUrl = `${origin}/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
+  const tpl = newsletterTemplate({ subject, bodyText, unsubscribeUrl });
+  return sendMailSafe({
+    from: `"ARV Foundation" <${env.email.user}>`,
+    to,
+    subject: tpl.subject,
+    html: tpl.html,
+  });
+}
+
 module.exports = {
   transporter,
   escapeHtml,
@@ -114,4 +129,5 @@ module.exports = {
   sendVolunteerEmails,
   sendInternshipEmails,
   sendPartnershipNotification,
+  sendNewsletterEmail,
 };
