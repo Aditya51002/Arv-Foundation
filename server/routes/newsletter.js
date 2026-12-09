@@ -11,6 +11,7 @@ const { verifyUnsubscribeToken } = require("../utils/unsubscribeToken");
 const subscribeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 mins
   max: 3,
+  skip: () => process.env.NODE_ENV === "test",
   message: { success: false, message: "Too many subscription attempts, please try again later" },
 });
 

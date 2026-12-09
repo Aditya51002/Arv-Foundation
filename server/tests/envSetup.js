@@ -1,0 +1,13 @@
+process.env.NODE_ENV = "test";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/arv-test";
+process.env.JWT_SECRET = "test-user-jwt-secret-only";
+process.env.ADMIN_JWT_SECRET = "test-admin-jwt-secret-only";
+process.env.USER_JWT_EXPIRES = "1d";
+process.env.ADMIN_JWT_EXPIRES = "8h";
+process.env.CLOUDINARY_CLOUD_NAME = "test-cloud";
+process.env.CLOUDINARY_API_KEY = "test-key";
+process.env.CLOUDINARY_API_SECRET = "test-secret";
+process.env.EMAIL_USER = "sender@example.com";
+process.env.EMAIL_PASS = "test-app-password";
+process.env.ADMIN_EMAIL = "admin-notify@example.com";
+process.env.FRONTEND_URLS = "http://localhost:5173";

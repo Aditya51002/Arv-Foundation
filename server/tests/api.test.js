@@ -1,0 +1,491 @@
+const mockSendMail = jest.fn().mockResolvedValue({ messageId: "mock-msg-id" });
+const mockCloudinaryDestroy = jest.fn().mockResolvedValue({ result: "ok" });
+let mockUploadCounter = 0;
+
+jest.mock("isomorphic-dompurify", () => ({
+  sanitize: jest.fn((v) => String(v ?? "")),
+}));
+
+jest.mock("nodemailer", () => ({
+  createTransport: jest.fn(() => ({
+    sendMail: mockSendMail,
+  })),
+}));
+
+jest.mock("cloudinary", () => ({
+  v2: {
+    config: jest.fn(),
+    uploader: {
+      destroy: mockCloudinaryDestroy,
+    },
+  },
+}));
+
+jest.mock("multer-storage-cloudinary", () => {
+  class MockCloudinaryStorage {
+    constructor(opts) {
+      this.params = opts?.params || {};
+    }
+    _handleFile(_req, file, cb) {
+      let size = 0;
+      file.stream.on("data", (chunk) => {
+        size += chunk.length;
+      });
+      file.stream.on("error", (err) => cb(err));
+      file.stream.on("end", () => {
+        mockUploadCounter += 1;
+        const folder = this.params.folder || "arv_images";
+        const publicId = `${folder}/mock-file-${mockUploadCounter}`;
+        cb(null, {
+          path: `https://res.cloudinary.com/test-cloud/image/upload/v1/${publicId}.png`,
+          filename: publicId,
+          size,
+        });
+      });
+    }
+    _removeFile(_req, _file, cb) {
+      cb(null);
+    }
+  }
+  return { CloudinaryStorage: MockCloudinaryStorage };
+});
+
+const request = require("supertest");
+const mongoose = require("mongoose");
+const { MongoMemoryServer } = require("mongodb-memory-server");
+const app = require("../app");
+const Admin = require("../models/Admin");
+const User = require("../models/User");
+const CertificateRequest = require("../models/CertificateRequest");
+const ImageModel = require("../models/Image");
+const Contact = require("../models/Contact");
+const Volunteer = require("../models/Volunteer");
+const Subscriber = require("../models/Subscriber");
+const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
+
+const flushAsyncMail = () => new Promise((resolve) => setImmediate(resolve));
+
+let mongoServer;
+let adminToken;
+let userToken;
+let testUser;
+
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  const uri = mongoServer.getUri();
+  await mongoose.connect(uri, {
+    runtimeAdapters: { os: require("os") },
+  });
+
+  const admin = new Admin({
+    username: "testadmin",
+    email: "admin@test.org",
+    password: "StrongPassword123!",
+  });
+  await admin.save();
+
+  testUser = new User({
+    username: "Test User",
+    email: "user@test.org",
+    phone: "9876543210",
+    password: "UserPass123!",
+  });
+  await testUser.save();
+
+  const adminLoginRes = await request(app)
+    .post("/api/admin/login")
+    .send({ email: "admin@test.org", password: "StrongPassword123!" });
+  adminToken = adminLoginRes.body.token;
+
+  const userLoginRes = await request(app)
+    .post("/api/auth/login")
+    .send({ email: "user@test.org", password: "UserPass123!" });
+  userToken = userLoginRes.body.token;
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  if (mongoServer) {
+    await mongoServer.stop();
+  }
+});
+
+beforeEach(() => {
+  mockSendMail.mockClear();
+  mockCloudinaryDestroy.mockClear();
+});
+
+describe("Health & CORS", () => {
+  it("GET /healthz returns 200 when Mongo is connected", async () => {
+    const res = await request(app).get("/healthz");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: "ok", db: "connected" });
+  });
+
+  it("blocks disallowed CORS origins with 403 JSON", async () => {
+    const res = await request(app)
+      .get("/api/drives/public")
+      .set("Origin", "https://evil.example.com");
+    expect(res.status).toBe(403);
+    expect(res.body.success).toBe(false);
+  });
+});
+
+describe("Auth & Token Separation", () => {
+  it("admin login succeeds with valid credentials", async () => {
+    const res = await request(app)
+      .post("/api/admin/login")
+      .send({ email: "admin@test.org", password: "StrongPassword123!" });
+    expect(res.status).toBe(200);
+    expect(res.body.token).toBeTruthy();
+    expect(res.body.admin.email).toBe("admin@test.org");
+  });
+
+  it("admin login rejects bad password with 400", async () => {
+    const res = await request(app)
+      .post("/api/admin/login")
+      .send({ email: "admin@test.org", password: "WrongPassword" });
+    expect(res.status).toBe(400);
+  });
+
+  it("admin login rejects missing fields with 400", async () => {
+    const res = await request(app).post("/api/admin/login").send({});
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  it("rejects user token on admin routes", async () => {
+    const res = await request(app)
+      .get("/api/admin/certificates")
+      .set("Authorization", `Bearer ${userToken}`);
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects admin token on user routes", async () => {
+    const resMe = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(resMe.status).toBe(401);
+
+    const resCerts = await request(app)
+      .get("/api/certificates/my-requests")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(resCerts.status).toBe(401);
+  });
+
+  it("GET /api/auth/me returns current user without HTML-escaped fields", async () => {
+    const signupRes = await request(app).post("/api/auth/signup").send({
+      username: "O'Connor & Co",
+      email: "oconnor@test.org",
+      phone: "+91 99999 00000",
+      password: "Password123",
+    });
+    expect(signupRes.status).toBe(201);
+
+    const meRes = await request(app)
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${signupRes.body.token}`);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body).toMatchObject({
+      username: "O'Connor & Co",
+      email: "oconnor@test.org",
+      phone: "+91 99999 00000",
+    });
+  });
+});
+
+describe("Public Forms, Validation & Mailer HTML Escaping", () => {
+  const xssName = `<script>alert("xss")</script>`;
+
+  it("Contact form: valid, invalid->400, HTML escaped in mailer", async () => {
+    const bad = await request(app).post("/api/contact").send({ email: "not-an-email" });
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app).post("/api/contact").send({
+      name: xssName,
+      email: "contact@test.org",
+      phone: "1234567890",
+      message: "Hello",
+    });
+    expect(ok.status).toBe(201);
+    await flushAsyncMail();
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const html = mockSendMail.mock.calls[0][0].html;
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("Volunteer form: valid without optional message, invalid->400, HTML escaped in mailer", async () => {
+    const bad = await request(app).post("/api/volunteer").send({ name: "" });
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app).post("/api/volunteer").send({
+      name: xssName,
+      email: "vol@test.org",
+    });
+    expect(ok.status).toBe(201);
+    await flushAsyncMail();
+    expect(mockSendMail).toHaveBeenCalledTimes(2);
+    for (const [mail] of mockSendMail.mock.calls) {
+      expect(mail.html).not.toContain("<script>");
+      expect(mail.html).toContain("&lt;script&gt;");
+      expect(mail.html).not.toContain("undefined");
+    }
+  });
+
+  it("Contributions form: valid, invalid->400, HTML escaped in mailer", async () => {
+    const bad = await request(app).post("/api/contributions").send({
+      name: "Donor",
+      email: "donor@test.org",
+      phone: "1234567890",
+      message: "Help",
+      types: [],
+    });
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app).post("/api/contributions").send({
+      name: xssName,
+      email: "donor@test.org",
+      phone: "1234567890",
+      message: "Want to donate food",
+      types: ["donate-food"],
+    });
+    expect(ok.status).toBe(201);
+    await flushAsyncMail();
+    expect(mockSendMail).toHaveBeenCalledTimes(2);
+    for (const [mail] of mockSendMail.mock.calls) {
+      expect(mail.html).not.toContain("<script>");
+      expect(mail.html).toContain("&lt;script&gt;");
+    }
+  });
+
+  it("Partnerships form: valid, invalid->400, HTML escaped in mailer", async () => {
+    const bad = await request(app).post("/api/partnerships").send({});
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app).post("/api/partnerships").send({
+      organizationName: xssName,
+      contactName: "Lead",
+      email: "partner@test.org",
+      phone: "1234567890",
+      location: "Prayagraj",
+      partnershipTypes: ["Food Distribution Partner"],
+      offerDetails: "Offering meals",
+    });
+    expect(ok.status).toBe(201);
+    await flushAsyncMail();
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const mail = mockSendMail.mock.calls[0][0];
+    expect(mail.to).toBe(process.env.ADMIN_EMAIL);
+    expect(mail.html).not.toContain("<script>");
+    expect(mail.html).toContain("&lt;script&gt;");
+  });
+
+  it("Internship form: valid (no null resume link), invalid->400, HTML escaped in mailer", async () => {
+    const bad = await request(app).post("/api/internship/apply").field("fullName", "Only Name");
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app)
+      .post("/api/internship/apply")
+      .field("fullName", xssName)
+      .field("email", "intern@test.org")
+      .field("phone", "1234567890")
+      .field("cityState", "Prayagraj")
+      .field("college", "Test University")
+      .field("fieldOfStudy", "CS")
+      .field("areasOfInterest", JSON.stringify(["Education"]));
+
+    expect(ok.status).toBe(201);
+    await flushAsyncMail();
+    expect(mockSendMail).toHaveBeenCalledTimes(2);
+    for (const [mail] of mockSendMail.mock.calls) {
+      expect(mail.html).not.toContain("<script>");
+      expect(mail.html).toContain("&lt;script&gt;");
+      expect(mail.html).not.toContain('href="null"');
+    }
+  });
+
+  it("Newsletter subscribe + HMAC unsubscribe", async () => {
+    const bad = await request(app).post("/api/newsletter/subscribe").send({ email: "bad" });
+    expect(bad.status).toBe(400);
+
+    const ok = await request(app)
+      .post("/api/newsletter/subscribe")
+      .send({ email: "sub@test.org" });
+    expect(ok.status).toBe(201);
+
+    const badToken = await request(app).get("/api/newsletter/unsubscribe?token=invalid");
+    expect(badToken.status).toBe(400);
+
+    const token = signUnsubscribeEmail("sub@test.org");
+    const unsub = await request(app).get(`/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`);
+    expect(unsub.status).toBe(200);
+
+    const subDoc = await Subscriber.findOne({ email: "sub@test.org" });
+    expect(subDoc.active).toBe(false);
+  });
+});
+
+describe("Placement Regex Escaping & Image Cleanup", () => {
+  it("rejects invalid placement regex prefixes and matches escaped valid prefixes", async () => {
+    await ImageModel.create([
+      { url: "https://example.com/1.png", filename: "arv_images/1", placement: "home:hero:1" },
+      { url: "https://example.com/2.png", filename: "arv_images/2", placement: "about:main:1" },
+    ]);
+
+    const invalid = await request(app).get("/api/images/placement/.*");
+    expect(invalid.status).toBe(400);
+
+    const valid = await request(app).get("/api/images/placement/home:hero");
+    expect(valid.status).toBe(200);
+    expect(valid.body).toHaveLength(1);
+    expect(valid.body[0].placement).toBe("home:hero:1");
+  });
+
+  it("returns 404 on deleting nonexistent image and destroys Cloudinary asset for existing image", async () => {
+    const missingId = new mongoose.Types.ObjectId();
+    const res404 = await request(app)
+      .delete(`/api/admin/images/${missingId}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(res404.status).toBe(404);
+
+    const img = await ImageModel.create({
+      url: "https://res.cloudinary.com/test-cloud/image/upload/v1/arv_images/del.png",
+      filename: "arv_images/del",
+    });
+    const res200 = await request(app)
+      .delete(`/api/admin/images/${img._id}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(res200.status).toBe(200);
+    expect(mockCloudinaryDestroy).toHaveBeenCalledWith("arv_images/del");
+  });
+});
+
+describe("Certificate Numbers Under 20 Parallel Approvals", () => {
+  it("generates 20 unique sequential ARV/YYYY/NNNN numbers under concurrent approvals", async () => {
+    const docs = await CertificateRequest.insertMany(
+      Array.from({ length: 20 }, (_, i) => ({
+        user: testUser._id,
+        userName: `Recipient ${i}`,
+        email: `rec${i}@test.org`,
+        certificateType: "volunteering",
+        role: "Volunteer",
+        programName: "Clean Sangam",
+        durationStart: new Date("2026-01-01"),
+        durationEnd: new Date("2026-02-01"),
+        description: "Participated in cleanliness drive",
+      }))
+    );
+
+    const responses = await Promise.all(
+      docs.map((doc) =>
+        request(app)
+          .patch(`/api/admin/certificates/${doc._id}/status`)
+          .set("Authorization", `Bearer ${adminToken}`)
+          .send({ status: "approved" })
+      )
+    );
+
+    const year = new Date().getFullYear();
+    const certNumbers = responses.map((res) => {
+      expect(res.status).toBe(200);
+      expect(res.body.certificateNumber).toMatch(new RegExp(`^ARV/${year}/\\d{4}$`));
+      return res.body.certificateNumber;
+    });
+
+    expect(new Set(certNumbers).size).toBe(20);
+
+    // Re-approving does not regenerate existing certificateNumber
+    const again = await request(app)
+      .patch(`/api/admin/certificates/${docs[0]._id}/status`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ status: "approved" });
+    expect(again.status).toBe(200);
+    expect(again.body.certificateNumber).toBe(certNumbers[0]);
+  });
+});
+
+describe("Drive Create, Edit (with image replace), and Delete", () => {
+  it("creates, edits, toggles, and deletes a drive with Cloudinary cleanup", async () => {
+    const createRes = await request(app)
+      .post("/api/admin/drives")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .field("category", "Food Drive")
+      .field("location", "Civil Lines")
+      .field("description", "Initial description")
+      .field("dateTime", new Date().toISOString())
+      .attach("image", Buffer.from("fake-image-1"), "drive1.png");
+
+    expect(createRes.status).toBe(201);
+    const driveId = createRes.body._id;
+    const oldPublicId = createRes.body.imagePublicId;
+    expect(oldPublicId).toBeTruthy();
+
+    const editRes = await request(app)
+      .put(`/api/admin/drives/${driveId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .field("location", "Sangam Ghat")
+      .field("description", "Updated description")
+      .attach("image", Buffer.from("fake-image-2"), "drive2.png");
+
+    expect(editRes.status).toBe(200);
+    expect(editRes.body.location).toBe("Sangam Ghat");
+    expect(editRes.body.description).toBe("Updated description");
+    expect(editRes.body.imagePublicId).not.toBe(oldPublicId);
+    expect(mockCloudinaryDestroy).toHaveBeenCalledWith(oldPublicId);
+
+    const deleteRes = await request(app)
+      .delete(`/api/admin/drives/${driveId}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(deleteRes.status).toBe(200);
+    expect(mockCloudinaryDestroy).toHaveBeenCalledWith(editRes.body.imagePublicId);
+  });
+});
+
+describe("Admin Pagination Shape & New Admin Endpoints", () => {
+  it("returns { items, total, page, limit } across admin list endpoints", async () => {
+    await Contact.create([
+      { name: "C1", email: "c1@test.org", message: "M1" },
+      { name: "C2", email: "c2@test.org", message: "M2" },
+      { name: "C3", email: "c3@test.org", message: "M3" },
+    ]);
+    await Volunteer.create([
+      { name: "V1", email: "v1@test.org" },
+      { name: "V2", email: "v2@test.org" },
+      { name: "V3", email: "v3@test.org" },
+    ]);
+
+    const endpoints = [
+      "/api/admin/certificates",
+      "/api/admin/contributions",
+      "/api/admin/drives",
+      "/api/admin/images",
+      "/api/admin/internships",
+      "/api/admin/partnerships",
+      "/api/admin/contacts",
+      "/api/admin/volunteers",
+      "/api/admin/subscribers",
+    ];
+
+    for (const ep of endpoints) {
+      const res = await request(app)
+        .get(`${ep}?page=1&limit=2`)
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body.items)).toBe(true);
+      expect(res.body.items.length).toBeLessThanOrEqual(2);
+      expect(typeof res.body.total).toBe("number");
+      expect(res.body.page).toBe(1);
+      expect(res.body.limit).toBe(2);
+    }
+  });
+
+  it("exports subscribers CSV", async () => {
+    const res = await request(app)
+      .get("/api/admin/subscribers/export.csv")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/csv");
+    expect(res.text).toContain("email,active,subscribedAt");
+  });
+});

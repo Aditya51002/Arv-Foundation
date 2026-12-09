@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const router = express.Router();
 const Contribution = require("../models/Contribution");
 const protectAdmin = require("../middleware/adminMiddleware");

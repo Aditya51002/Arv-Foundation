@@ -52,4 +52,12 @@ export default defineConfig([
       reportUnusedDisableDirectives: false,
     },
   },
+  {
+    files: ['server/tests/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.jest,
+      },
+    },
+  },
 ])
