@@ -1,0 +1,69 @@
+name: Nightly Encrypted MongoDB Backup
+
+on:
+  schedule:
+    # 20:30 UTC daily = 02:00 IST
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify required backup secrets
+        env:
+          MONGODB_URI_BACKUP: ${{ secrets.MONGODB_URI_BACKUP }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MONGODB_URI_BACKUP" ]; then
+            echo "ERROR: Secret MONGODB_URI_BACKUP is not set." >&2
+            exit 1
+          fi
+          if [ -z "$BACKUP_AGE_PUBLIC_KEY" ]; then
+            echo "ERROR: Secret BACKUP_AGE_PUBLIC_KEY is not set." >&2
+            exit 1
+          fi
+
+      - name: Install mongodb-database-tools and age
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y age curl
+          curl -fsSL -o /tmp/mongo-tools.tgz \
+            https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-x86_64-100.10.0.tgz
+          tar -xzf /tmp/mongo-tools.tgz -C /tmp
+          sudo mv /tmp/mongodb-database-tools-*/bin/* /usr/local/bin/
+          rm -rf /tmp/mongo-tools.tgz /tmp/mongodb-database-tools-*
+          mongodump --version
+          age --version
+
+      - name: Dump and encrypt database archive
+        env:
+          MONGODB_URI_BACKUP: ${{ secrets.MONGODB_URI_BACKUP }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup-out
+          OUT_FILE="backup-out/arv-mongo-$(date -u +%Y%m%d-%H%M%S).archive.gz.age"
+          # Stream compressed archive straight into age encryption so plaintext never hits disk
+          mongodump --uri "$MONGODB_URI_BACKUP" --archive --gzip \
+            | age -r "$BACKUP_AGE_PUBLIC_KEY" -o "$OUT_FILE"
+
+          if [ ! -s "$OUT_FILE" ]; then
+            echo "ERROR: Encrypted backup file is missing or empty." >&2
+            exit 1
+          fi
+          ls -lh "$OUT_FILE"
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mongodb-backup-${{ github.run_number }}
+          path: backup-out/*.archive.gz.age
+          retention-days: 7
+          if-no-files-found: error

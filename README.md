@@ -100,6 +100,13 @@ Set the following environment variable in Vercel:
 
 - Rotating `JWT_SECRET` and separating `ADMIN_JWT_SECRET` invalidates all previously issued user and admin tokens—every user and admin must log in again after deployment.
 
+### Automated Nightly Backups (GitHub Actions)
+
+Because MongoDB Atlas M0 does not include automated backups, `.github/workflows/backup.yml` runs a daily encrypted `mongodump` at `20:30 UTC` (`02:00 IST`) and retains encrypted artifacts for 7 days. Configure these **GitHub repository secrets**:
+
+- `MONGODB_URI_BACKUP`: connection string for a **read-only** MongoDB Atlas user on the production database.
+- `BACKUP_AGE_PUBLIC_KEY`: `age` public key (`age1...`) generated via `age-keygen`. Keep the private key offline in a secure vault; see [`server/scripts/restore-backup.md`](server/scripts/restore-backup.md) for restore steps.
+
 ## Important Security Notes
 
 - Never commit real credentials, secrets, or database URIs into the repository.
