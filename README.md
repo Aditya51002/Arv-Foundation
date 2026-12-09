@@ -4,8 +4,8 @@ This repository contains the source for the Arv Foundation website — a full-st
 
 ## Overview
 
-- Public-facing site with pages for Initiatives, Work, About, Partners, Gallery, and Contact
-- Admin dashboard to manage drives, gallery images, content, contributions, partnerships, and internship applications
+- Public-facing site with pages for Initiatives, Work, About, Partners, Gallery, Services, Newsletter, and Contact
+- Admin dashboard to manage drives, gallery images, content, contributions, partnerships, internship applications, contacts, volunteers, subscribers, and certificates
 
 ## Quick Start (Developer)
 
@@ -21,22 +21,39 @@ npm install
 
 2. Create environment variables
 
-Create a `.env` file inside the `server` directory. Do NOT commit this file. Use placeholders only:
+Create a `.env` file in the root (from `.env.example`) for the frontend, and a `.env` file inside `server/` (from `server/.env.example`) for the backend. Do NOT commit `.env` files.
 
-```env
-# Database connection (example placeholder, DO NOT put real credentials here)
-DATABASE_URL=your_database_connection_string_here
+**Frontend (`.env`):**
 
-# Auth and app settings
-JWT_SECRET=your_jwt_secret_here
-PORT=5000
+| Variable | Required | Description |
+| --- | --- | --- |
+| `VITE_API_URL` | Required in production builds | Backend API base URL (defaults to `http://localhost:5000` in dev/localhost) |
 
-# Optional: email and cloud providers
-EMAIL_USER=your_email_user
-EMAIL_PASS=your_email_password
-CLOUDINARY_API_KEY=your_cloudinary_api_key
-CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-```
+**Backend (`server/.env`):**
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `PORT` | No (default `5000`) | HTTP server port |
+| `MONGODB_URI` | Yes | Primary MongoDB Atlas connection string |
+| `MONGODB_URI_FALLBACK` | No | Optional non-SRV fallback MongoDB URI |
+| `MONGODB_DNS_SERVERS` | No | Optional comma-separated DNS servers for SRV lookups |
+| `JWT_SECRET` | Yes | Signing secret for user JWTs (also used for newsletter unsubscribe HMACs) |
+| `ADMIN_JWT_SECRET` | Yes | Separate signing secret for admin JWTs |
+| `USER_JWT_EXPIRES` | No (default `1d`) | Expiration window for user tokens |
+| `ADMIN_JWT_EXPIRES` | No (default `8h`) | Expiration window for admin tokens |
+| `FRONTEND_URLS` | Yes | Comma-separated list of allowed CORS origin URLs |
+| `CLOUDINARY_CLOUD_NAME` | Yes | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Yes | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Yes | Cloudinary API secret |
+| `EMAIL_USER` | Yes | SMTP sender email address (Gmail) |
+| `EMAIL_PASS` | Yes | SMTP app password |
+| `ADMIN_EMAIL` | Yes | Recipient email address for admin notifications |
+| `ADMIN_USERNAME` | For `createAdmin.js` | Admin username when seeding an admin user |
+| `ADMIN_PASSWORD` | For `createAdmin.js` | Admin password (minimum 12 characters) |
+| `QA_ADMIN_EMAIL` | For `qa/api-tests.js` | Admin email for QA runner |
+| `QA_ADMIN_PASSWORD` | For `qa/api-tests.js` | Admin password for QA runner |
+| `QA_USER_EMAIL` | For `qa/api-tests.js` | User email for QA runner |
+| `QA_USER_PASSWORD` | For `qa/api-tests.js` | User password for QA runner |
 
 3. Start development servers
 
@@ -57,47 +74,47 @@ The frontend typically runs on `http://localhost:5173` and the backend on `http:
 ## Important Security Notes
 
 - Never commit real credentials, secrets, or database URIs into the repository.
-- If any secret has been committed, rotate/revoke it immediately and scrub the repository history using a tool such as `git-filter-repo` or the `BFG Repo-Cleaner`.
-- Add `.env` to `.gitignore` (this repo already includes common `.env` patterns). Verify your `.gitignore` contains `.env`.
+- If any secret has been committed, rotate/revoke it immediately and scrub the repository history using `git-filter-repo`.
+- `.env` and `server/.env` are listed in `.gitignore`.
 
 ## Project Structure
 
 ```
 arv-foundation/
+├── .env.example
 ├── public/
 ├── server/
+│   ├── .env.example
+│   ├── config/
+│   ├── constants/
 │   ├── controllers/
 │   ├── middleware/
 │   ├── models/
 │   ├── routes/
-│   └── https://raw.githubusercontent.com/Shreyanshp0/Arv-Foundation/main/src/pages/admin/Foundation-Arv-Strigulaceae.zip
+│   ├── seed/
+│   ├── services/
+│   ├── utils/
+│   └── server.js
 ├── src/            # React frontend
-├── https://raw.githubusercontent.com/Shreyanshp0/Arv-Foundation/main/src/pages/admin/Foundation-Arv-Strigulaceae.zip
-└── https://raw.githubusercontent.com/Shreyanshp0/Arv-Foundation/main/src/pages/admin/Foundation-Arv-Strigulaceae.zip
+│   ├── components/
+│   ├── constants/
+│   ├── context/
+│   ├── data/
+│   ├── pages/
+│   └── utils/
+├── package.json
+└── vite.config.js
 ```
 
 ## Running Tests & Linting
 
 ```bash
-# Run linting
+# Run frontend linting
 npm run lint
 
 # Build frontend for production
 npm run build
+
+# Run backend tests
+cd server && npm test
 ```
-
-## Contributing
-
-1. Fork the repository
-2. Create a topic branch
-3. Commit changes with clear messages
-4. Open a pull request and describe your changes
-
-## Contact
-
-If you need to reach the maintainers, use the project issue tracker. Do not post secrets in issues or PRs.
-
----
-
-This README was updated to remove any hard-coded credentials and sensitive data. Always use environment variables for secrets and rotate any exposed keys immediately.
-

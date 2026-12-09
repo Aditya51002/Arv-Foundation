@@ -64,7 +64,6 @@ app.use("/api/admin/internships", require("./routes/adminInternships"));
 // Admin partnership proposals API route
 app.use("/api/admin/partnerships", require("./routes/adminPartnerships"));
 app.use("/api/partnerships", require("./routes/partnerships"));
-app.use("/api/sections", require("./routes/sectionRoutes"));
 // Admin contributions API route
 app.use("/api/admin/contributions", require("./routes/adminContributions"));
 app.use("/api/contributions", require("./routes/contribution.routes"));
@@ -76,7 +75,6 @@ app.use("/api/admin/subscribers", require("./routes/adminSubscribers"));
 app.use("/api/admin/content", require("./routes/adminContent"));
 app.use("/api/content", require("./routes/publicContent"));
 app.use("/api/newsletter", require("./routes/newsletter"));
-app.use("/uploads", express.static("uploads"));
 
 // Global JSON error handler
 app.use((err, req, res, _next) => {

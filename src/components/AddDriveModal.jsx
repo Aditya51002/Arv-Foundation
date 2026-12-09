@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Upload, MapPin, Clock, FileText, Tag, Image as ImageIcon } from "lucide-react";
-import { DRIVE_CATEGORIES } from "../utils/driveStorage.js";
+import { DRIVE_CATEGORIES } from "../data/driveCategories.js";
 import { api } from "../utils/apiClient.js";
 
 const AddDriveModal = ({ open, onClose, onPublished }) => {
