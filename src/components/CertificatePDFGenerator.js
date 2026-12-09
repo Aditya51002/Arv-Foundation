@@ -139,6 +139,14 @@ export const generateCertificatePDF = async (request) => {
     doc.setFontSize(7);
     doc.setTextColor(200, 230, 210);
     doc.text(`Cert No: ${request.certificateNumber}`, PAGE_W - 16, 20, { align: "right" });
+    const verifyOrigin = typeof window !== "undefined" ? window.location.origin : "";
+    doc.setFontSize(5.5);
+    doc.text(
+      `Verify at ${verifyOrigin}/verify/${encodeURIComponent(request.certificateNumber)}`,
+      PAGE_W - 16,
+      24.5,
+      { align: "right" }
+    );
   }
 
   // ── 8. Certificate title ──────────────────────────────────────────────────

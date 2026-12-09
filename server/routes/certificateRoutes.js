@@ -119,4 +119,42 @@ router.get(
   })
 );
 
+// ── GET /api/certificates/verify/:number ──────────────────────────────────
+const CERT_NUMBER_REGEX = /^ARV\/\d{4}\/\d{4}$/;
+
+router.get(
+  "/verify/:number",
+  asyncHandler(async (req, res) => {
+    const number = String(req.params.number || "").trim();
+    if (!CERT_NUMBER_REGEX.test(number)) {
+      return res.status(400).json({
+        valid: false,
+        message: "Invalid certificate number format",
+      });
+    }
+
+    const cert = await CertificateRequest.findOne({
+      certificateNumber: number,
+      status: "approved",
+    })
+      .select("userName certificateType role programName durationStart durationEnd issuedAt")
+      .lean();
+
+    if (!cert) {
+      return res.status(404).json({ valid: false });
+    }
+
+    return res.status(200).json({
+      valid: true,
+      userName: cert.userName,
+      certificateType: cert.certificateType,
+      role: cert.role,
+      programName: cert.programName,
+      durationStart: cert.durationStart,
+      durationEnd: cert.durationEnd,
+      issuedAt: cert.issuedAt,
+    });
+  })
+);
+
 module.exports = router;

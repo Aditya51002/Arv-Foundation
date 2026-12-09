@@ -470,6 +470,71 @@ describe("Certificate Numbers Under 20 Parallel Approvals", () => {
     expect(again.status).toBe(200);
     expect(again.body.certificateNumber).toBe(certNumbers[0]);
   });
+
+  it("verifies approved certificate publicly without leaking PII, and rejects pending/unknown", async () => {
+    const year = new Date().getFullYear();
+    await CertificateRequest.deleteMany({});
+    await Counter.deleteMany({});
+
+    const approved = await CertificateRequest.create({
+      user: testUser._id,
+      userName: "Verified Person",
+      email: "private@test.org",
+      certificateType: "internship",
+      role: "Intern",
+      programName: "Education Drive",
+      durationStart: new Date("2026-01-01"),
+      durationEnd: new Date("2026-03-01"),
+      description: "Private work description",
+      status: "approved",
+      certificateNumber: `ARV/${year}/0042`,
+      issuedAt: new Date("2026-03-05"),
+    });
+
+    const pending = await CertificateRequest.create({
+      user: testUser._id,
+      userName: "Pending Person",
+      email: "pending@test.org",
+      certificateType: "volunteering",
+      role: "Volunteer",
+      programName: "Food Drive",
+      durationStart: new Date("2026-01-01"),
+      durationEnd: new Date("2026-02-01"),
+      description: "Pending work",
+      status: "pending",
+      certificateNumber: `ARV/${year}/0043`,
+    });
+
+    const okRes = await request(app).get(
+      `/api/certificates/verify/${encodeURIComponent(approved.certificateNumber)}`
+    );
+    expect(okRes.status).toBe(200);
+    expect(okRes.body).toMatchObject({
+      valid: true,
+      userName: "Verified Person",
+      certificateType: "internship",
+      role: "Intern",
+      programName: "Education Drive",
+    });
+    expect(okRes.body.durationStart).toBeTruthy();
+    expect(okRes.body.durationEnd).toBeTruthy();
+    expect(okRes.body.issuedAt).toBeTruthy();
+    expect(okRes.body.email).toBeUndefined();
+    expect(okRes.body.user).toBeUndefined();
+    expect(okRes.body.description).toBeUndefined();
+
+    const pendingRes = await request(app).get(
+      `/api/certificates/verify/${encodeURIComponent(pending.certificateNumber)}`
+    );
+    expect(pendingRes.status).toBe(404);
+    expect(pendingRes.body).toEqual({ valid: false });
+
+    const unknownRes = await request(app).get(
+      `/api/certificates/verify/${encodeURIComponent(`ARV/${year}/9999`)}`
+    );
+    expect(unknownRes.status).toBe(404);
+    expect(unknownRes.body).toEqual({ valid: false });
+  });
 });
 
 describe("Drive Create, Edit (with image replace), and Delete", () => {
