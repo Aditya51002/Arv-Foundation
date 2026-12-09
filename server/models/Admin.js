@@ -17,7 +17,8 @@ const adminSchema = new mongoose.Schema({
   },
   password: {
     type: String,
-    required: true
+    required: true,
+    select: false
   },
   role: {
     type: String,
@@ -28,11 +29,27 @@ const adminSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  resetTokenHash: {
+    type: String,
+    default: null,
+    select: false
+  },
+  resetTokenExpires: {
+    type: Date,
+    default: null,
+    select: false
+  },
+  passwordChangedAt: {
+    type: Date,
+    default: null
+  },
   createdAt: {
     type: Date,
     default: Date.now
   }
 });
+
+adminSchema.index({ resetTokenHash: 1 }, { sparse: true });
 
 // Hash password before save
 adminSchema.pre("save", async function () {

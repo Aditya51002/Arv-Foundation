@@ -30,7 +30,7 @@ router.post(
     const { email, password } = req.body;
     const cleanEmail = email.trim().toLowerCase();
 
-    const admin = await Admin.findOne({ email: cleanEmail });
+    const admin = await Admin.findOne({ email: cleanEmail }).select("+password");
     if (!admin) {
       return res.status(400).json({ success: false, message: "Invalid credentials" });
     }
