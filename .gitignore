@@ -34,3 +34,5 @@ server/db_output.txt
 server/users.json
 server/tmp_test_assets/
 server/qa/api-test-report.md
+playwright-report/
+test-results/
