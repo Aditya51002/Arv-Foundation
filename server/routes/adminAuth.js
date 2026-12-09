@@ -6,6 +6,7 @@ const rateLimit = require("express-rate-limit");
 const { body } = require("express-validator");
 const { validate } = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
+const env = require("../config/env");
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -44,8 +45,8 @@ router.post(
 
     const token = jwt.sign(
       { id: admin._id, role: "admin" },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      env.adminJwtSecret,
+      { expiresIn: env.adminJwtExpires }
     );
 
     res.json({
