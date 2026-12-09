@@ -132,10 +132,15 @@ beforeEach(() => {
 });
 
 describe("Health & CORS", () => {
-  it("GET /healthz returns 200 when Mongo is connected", async () => {
+  it("GET /healthz returns 200 with uptime and version when Mongo is connected", async () => {
     const res = await request(app).get("/healthz");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "ok", db: "connected" });
+    expect(res.body).toMatchObject({
+      status: "ok",
+      db: "connected",
+      version: expect.any(String),
+    });
+    expect(typeof res.body.uptime).toBe("number");
   });
 
   it("blocks disallowed CORS origins with 403 JSON", async () => {

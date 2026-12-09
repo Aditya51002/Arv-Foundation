@@ -3,6 +3,25 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const helmet = require("helmet");
+const Sentry = require("@sentry/node");
+const { version: appVersion } = require("./package.json");
+
+if (env.sentryDsn) {
+  Sentry.init({
+    dsn: env.sentryDsn,
+    sendDefaultPii: false,
+    beforeSend(event) {
+      if (event.request) {
+        delete event.request.data;
+        if (event.request.headers) {
+          delete event.request.headers.authorization;
+          delete event.request.headers.Authorization;
+        }
+      }
+      return event;
+    },
+  });
+}
 
 const app = express();
 
@@ -29,12 +48,16 @@ app.use(
   })
 );
 
-// Health check
+// Health check (unthrottled)
 app.get("/healthz", (_req, res) => {
-  if (mongoose.connection.readyState === 1) {
-    return res.status(200).json({ status: "ok", db: "connected" });
-  }
-  return res.status(503).json({ status: "error", db: "disconnected" });
+  const isConnected = mongoose.connection.readyState === 1;
+  const payload = {
+    status: isConnected ? "ok" : "error",
+    db: isConnected ? "connected" : "disconnected",
+    uptime: Math.floor(process.uptime()),
+    version: appVersion,
+  };
+  return res.status(isConnected ? 200 : 503).json(payload);
 });
 
 // Routes (rate limiters are applied per route rather than globally on /api)
@@ -91,6 +114,9 @@ app.use((err, req, res, _next) => {
 
   if (statusCode >= 500) {
     console.error("API error:", err);
+    if (env.sentryDsn) {
+      Sentry.captureException(err);
+    }
     return res.status(statusCode).json({
       success: false,
       message: "Server error",

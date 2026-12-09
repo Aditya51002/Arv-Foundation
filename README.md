@@ -88,13 +88,15 @@ Configure every environment variable from [`server/.env.example`](server/.env.ex
   - `BREVO_API_KEY`: optional Brevo transactional HTTP API key (300 free emails/day); when set, outbound mail uses `https://api.brevo.com/v3/smtp/email` over HTTPS so SMTP port blocks on free hosts do not block delivery.
   - `API_PUBLIC_URL`: public URL of the Render backend (e.g., `https://arv-foundation-backend.onrender.com`), used to build newsletter unsubscribe links pointing directly at the API rather than the frontend.
   - `UNSUBSCRIBE_SECRET`: dedicated HMAC secret for newsletter unsubscribe links so rotating `JWT_SECRET` does not invalidate previously sent unsubscribe links.
-  - Optional: `PORT`, `MONGODB_URI_FALLBACK`, `MONGODB_DNS_SERVERS`, `USER_JWT_EXPIRES`, `ADMIN_JWT_EXPIRES`.
+  - `SENTRY_DSN`: optional Sentry DSN for backend 5xx error tracking (request bodies and Authorization headers are scrubbed).
+  - `PORT`, `MONGODB_URI_FALLBACK`, `MONGODB_DNS_SERVERS`, `USER_JWT_EXPIRES`, `ADMIN_JWT_EXPIRES`: optional server/database tuning.
 
 ### Frontend (Vercel)
 
-Set the following environment variable in Vercel:
+Set the following environment variables in Vercel:
 
 - `VITE_API_URL`: set to your deployed Render backend URL (e.g., `https://arv-foundation-backend.onrender.com`). Because Vite inlines `VITE_*` variables at **build time**, and the production bundle throws if `VITE_API_URL` is missing, you must set `VITE_API_URL` and trigger a fresh **redeploy** on Vercel.
+- `VITE_SENTRY_DSN` *(optional)*: Sentry DSN for frontend crash reporting inside `Sentry.ErrorBoundary`.
 
 ### Post-Deploy Auth Notice
 
@@ -106,6 +108,15 @@ Because MongoDB Atlas M0 does not include automated backups, `.github/workflows/
 
 - `MONGODB_URI_BACKUP`: connection string for a **read-only** MongoDB Atlas user on the production database.
 - `BACKUP_AGE_PUBLIC_KEY`: `age` public key (`age1...`) generated via `age-keygen`. Keep the private key offline in a secure vault; see [`server/scripts/restore-backup.md`](server/scripts/restore-backup.md) for restore steps.
+
+### Uptime Monitoring (Free UptimeRobot)
+
+Set up a free **UptimeRobot** HTTP(S) monitor:
+
+1. Monitor Type: **HTTP(s)** pointing to `https://<your-render-service>.onrender.com/healthz`
+2. Monitoring Interval: **5 minutes**
+3. Alert Contacts: point to the **organisation email inbox** (`ADMIN_EMAIL` / org support email).
+4. In addition to alerting when MongoDB disconnects or the API goes down, the 5-minute ping keeps Render's free web service warm.
 
 ## Important Security Notes
 

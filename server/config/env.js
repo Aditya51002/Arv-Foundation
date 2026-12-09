@@ -63,5 +63,6 @@ module.exports = {
     adminEmail: process.env.ADMIN_EMAIL,
     brevoApiKey: (process.env.BREVO_API_KEY || "").trim(),
   },
+  sentryDsn: (process.env.SENTRY_DSN || "").trim(),
   frontendUrls,
 };
