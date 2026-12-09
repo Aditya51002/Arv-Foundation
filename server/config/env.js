@@ -56,6 +56,7 @@ module.exports = {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
     apiKey: process.env.CLOUDINARY_API_KEY,
     apiSecret: process.env.CLOUDINARY_API_SECRET,
+    folder: (process.env.CLOUDINARY_FOLDER || "arv-test").trim(),
   },
   email: {
     user: process.env.EMAIL_USER,

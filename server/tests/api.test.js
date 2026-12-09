@@ -78,6 +78,8 @@ const Contribution = require("../models/Contribution");
 const AuditLog = require("../models/AuditLog");
 const cache = require("../utils/cache");
 const { runRetention } = require("../scripts/retention");
+const { DEFAULT_CONTENT, seedContentIfEmpty } = require("../seed/defaultContent");
+const { checkProdEnv } = require("../scripts/check-prod-env");
 const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
 const { sendNewsletterEmail } = require("../services/mailer");
 const { uploadImage } = require("../middleware/uploadMiddleware");
@@ -624,7 +626,7 @@ describe("Drive Create, Edit (with image replace), and Delete", () => {
 
     expect(res.status).toBe(400);
     expect(mockCloudinaryDestroy).toHaveBeenCalledTimes(1);
-    expect(mockCloudinaryDestroy.mock.calls[0][0]).toMatch(/^arv_images\/mock-file-\d+$/);
+    expect(mockCloudinaryDestroy.mock.calls[0][0]).toMatch(/^arv-test\/images\/mock-file-\d+$/);
   });
 
   it("cleans up uploaded raw resume on internship validation failure and on admin delete", async () => {
@@ -637,7 +639,7 @@ describe("Drive Create, Edit (with image replace), and Delete", () => {
     expect(badRes.status).toBe(400);
     expect(mockCloudinaryDestroy).toHaveBeenCalledTimes(1);
     expect(mockCloudinaryDestroy).toHaveBeenCalledWith(
-      expect.stringMatching(/^arv_resumes\/mock-file-\d+$/),
+      expect.stringMatching(/^arv-test\/resumes\/mock-file-\d+$/),
       { resource_type: "raw", type: "authenticated" }
     );
 
@@ -667,7 +669,7 @@ describe("Drive Create, Edit (with image replace), and Delete", () => {
       .set("Authorization", `Bearer ${adminToken}`);
     expect(delRes.status).toBe(200);
     expect(mockCloudinaryDestroy).toHaveBeenCalledWith(
-      expect.stringMatching(/^arv_resumes\/mock-file-\d+$/),
+      expect.stringMatching(/^arv-test\/resumes\/mock-file-\d+$/),
       { resource_type: "raw", type: "authenticated" }
     );
   });
@@ -1091,5 +1093,77 @@ describe("Admin Safety: Roles, Session Revocation & Audit Log", () => {
     );
     expect(entry).toBeTruthy();
     expect(entry.targetType).toBe("CertificateRequest");
+  });
+});
+
+describe("Environment Separation & Safe Content Seeding", () => {
+  it("seeding twice is a no-op and preserves existing values, while adding a single missing key", async () => {
+    await Content.deleteMany({});
+    await seedContentIfEmpty();
+    const expectedCount = Object.keys(DEFAULT_CONTENT).length;
+    expect(await Content.countDocuments()).toBe(expectedCount);
+
+    // Customize one key and verify seeding again does not overwrite it
+    await Content.updateOne({ key: "home:hero:tagline" }, { $set: { value: "Custom Tagline" } });
+    await seedContentIfEmpty();
+    expect(await Content.countDocuments()).toBe(expectedCount);
+    expect((await Content.findOne({ key: "home:hero:tagline" }).lean()).value).toBe("Custom Tagline");
+
+    // Remove one key, re-seed, and expect only that key restored while Custom Tagline stays
+    await Content.deleteOne({ key: "about:main:vision" });
+    expect(await Content.countDocuments()).toBe(expectedCount - 1);
+    await seedContentIfEmpty();
+    expect(await Content.countDocuments()).toBe(expectedCount);
+    expect((await Content.findOne({ key: "about:main:vision" }).lean()).value).toBe(
+      DEFAULT_CONTENT["about:main:vision"].value
+    );
+    expect((await Content.findOne({ key: "home:hero:tagline" }).lean()).value).toBe("Custom Tagline");
+  });
+
+  it("resetting content overwrites with defaults via bulkWrite without deleting the collection", async () => {
+    const deleteManySpy = jest.spyOn(Content, "deleteMany");
+    try {
+      const resetRes = await request(app)
+        .post("/api/admin/content/reset")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(resetRes.status).toBe(200);
+      expect(deleteManySpy).not.toHaveBeenCalled();
+      expect(await Content.countDocuments()).toBeGreaterThanOrEqual(
+        Object.keys(DEFAULT_CONTENT).length
+      );
+      expect((await Content.findOne({ key: "home:hero:tagline" }).lean()).value).toBe(
+        DEFAULT_CONTENT["home:hero:tagline"].value
+      );
+    } finally {
+      deleteManySpy.mockRestore();
+    }
+  });
+
+  it("checkProdEnv rejects example placeholders, localhost CORS, and test Cloudinary folder", () => {
+    const bad = checkProdEnv({
+      JWT_SECRET: "replace-with-a-long-random-user-jwt-secret",
+      ADMIN_JWT_SECRET: "replace-with-a-different-long-random-admin-jwt-secret",
+      FRONTEND_URLS: "http://localhost:5173,https://arvfoundation.org",
+      CLOUDINARY_FOLDER: "arv-test",
+    });
+    expect(bad.ok).toBe(false);
+    expect(bad.errors.length).toBeGreaterThanOrEqual(3);
+
+    const good = checkProdEnv({
+      MONGODB_URI: "mongodb+srv://produser:prodpass@prod.mongodb.net/arv_prod",
+      JWT_SECRET: "super-unique-prod-user-secret-xyz-123",
+      ADMIN_JWT_SECRET: "super-unique-prod-admin-secret-abc-456",
+      UNSUBSCRIBE_SECRET: "super-unique-prod-unsub-secret-789",
+      CLOUDINARY_CLOUD_NAME: "arv-prod-cloud",
+      CLOUDINARY_API_KEY: "987654321",
+      CLOUDINARY_API_SECRET: "prod-cld-secret",
+      EMAIL_USER: "contact@arvfoundation.org",
+      EMAIL_PASS: "prod-app-pass",
+      ADMIN_EMAIL: "admin@arvfoundation.org",
+      FRONTEND_URLS: "https://arvfoundation.org",
+      CLOUDINARY_FOLDER: "arv-prod",
+    });
+    expect(good.ok).toBe(true);
+    expect(good.errors).toEqual([]);
   });
 });

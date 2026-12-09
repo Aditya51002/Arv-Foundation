@@ -3,6 +3,18 @@ const mongoose = require("mongoose");
 const dns = require("dns");
 const app = require("./app");
 const { seedContentIfEmpty } = require("./seed/defaultContent");
+const { checkProdEnv } = require("./scripts/check-prod-env");
+
+if (process.env.NODE_ENV === "production") {
+  const check = checkProdEnv(process.env);
+  if (!check.ok) {
+    console.error("FATAL: Production environment validation failed:");
+    for (const err of check.errors) {
+      console.error(` - ${err}`);
+    }
+    process.exit(1);
+  }
+}
 
 // Some networks block SRV lookups used by mongodb+srv. Allow explicit DNS servers.
 if (env.mongodbDnsServers.length > 0) {

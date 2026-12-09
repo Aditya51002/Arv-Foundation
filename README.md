@@ -89,6 +89,7 @@ Configure every environment variable from [`server/.env.example`](server/.env.ex
   - `API_PUBLIC_URL`: public URL of the Render backend (e.g., `https://arv-foundation-backend.onrender.com`), used to build newsletter unsubscribe links pointing directly at the API rather than the frontend.
   - `UNSUBSCRIBE_SECRET`: dedicated HMAC secret for newsletter unsubscribe links so rotating `JWT_SECRET` does not invalidate previously sent unsubscribe links.
   - `SENTRY_DSN`: optional Sentry DSN for backend 5xx error tracking (request bodies and Authorization headers are scrubbed).
+  - `CLOUDINARY_FOLDER`: Cloudinary root folder prefix (`arv-test` by default; must NOT contain `test` in production, e.g., `arv-prod`).
   - `RETENTION_MONTHS`: optional retention window in months (default `24`) used by `server/scripts/retention.js`.
   - `PORT`, `MONGODB_URI_FALLBACK`, `MONGODB_DNS_SERVERS`, `USER_JWT_EXPIRES`, `ADMIN_JWT_EXPIRES`: optional server/database tuning.
 
@@ -119,6 +120,17 @@ Set up a free **UptimeRobot** HTTP(S) monitor:
 2. Monitoring Interval: **5 minutes**
 3. Alert Contacts: point to the **organisation email inbox** (`ADMIN_EMAIL` / org support email).
 4. In addition to alerting when MongoDB disconnects or the API goes down, the 5-minute ping keeps Render's free web service warm.
+
+### Production Launch Checklist
+
+Before cutting over to live traffic (`NODE_ENV=production`), verify each of the following:
+
+1. **Dedicated Production Database:** Create a brand-new MongoDB Atlas M0 cluster/project specifically for production (never share a cluster or test data with development/staging).
+2. **Isolated Cloudinary Storage:** Use a separate production Cloudinary account—or at minimum set `CLOUDINARY_FOLDER=arv-prod` (startup check rejects any folder name containing `"test"`).
+3. **Fresh Production Secrets:** Generate brand-new values for `JWT_SECRET`, `ADMIN_JWT_SECRET`, `UNSUBSCRIBE_SECRET`, and `EMAIL_PASS` (or `BREVO_API_KEY`). Never copy secrets from `.env.example` or test environments.
+4. **No Test Data:** Ensure production collections start clean (content defaults are safely idempotent on startup via `$setOnInsert`).
+5. **Backfill Existing Admin Roles (if upgrading existing DB):** Run `node server/scripts/backfill-admin-roles.js` once against the database to promote existing admins to `"owner"`.
+6. **Verify Startup Guard:** When `NODE_ENV=production`, `server.js` runs `server/scripts/check-prod-env.js` and exits with code `1` if placeholder secrets, `localhost` CORS origins, or a `"test"` Cloudinary folder are detected.
 
 ## Important Security Notes
 

@@ -312,15 +312,25 @@ const DEFAULT_CONTENT = {
 };
 
 async function seedContentIfEmpty() {
-  const count = await Content.countDocuments();
-  if (count === 0) {
-    const docsToInsert = Object.entries(DEFAULT_CONTENT).map(([key, data]) => ({
-      key,
-      value: data.value,
-      type: data.type,
-    }));
-    await Content.insertMany(docsToInsert);
-    console.log("Content database seeded with default data");
+  const bulkOps = Object.entries(DEFAULT_CONTENT).map(([key, data]) => ({
+    updateOne: {
+      filter: { key },
+      update: {
+        $setOnInsert: {
+          key,
+          value: data.value,
+          type: data.type,
+        },
+      },
+      upsert: true,
+    },
+  }));
+
+  if (bulkOps.length > 0) {
+    const res = await Content.bulkWrite(bulkOps, { ordered: false });
+    if (res.upsertedCount > 0) {
+      console.log(`Content database seeded ${res.upsertedCount} missing default key(s)`);
+    }
   }
 }
 

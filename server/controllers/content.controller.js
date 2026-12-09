@@ -135,7 +135,7 @@ const resetContent = asyncHandler(async (req, res) => {
     }
 
     if (bulkOps.length > 0) {
-      await Content.bulkWrite(bulkOps);
+      await Content.bulkWrite(bulkOps, { ordered: false });
     }
     cache.clear("content:");
     await logAudit({
@@ -152,21 +152,31 @@ const resetContent = asyncHandler(async (req, res) => {
       resetCount,
     });
   } else {
-    await Content.deleteMany({});
-    await seedContentIfEmpty();
+    const entries = Object.entries(DEFAULT_CONTENT);
+    const bulkOps = entries.map(([key, defaultValue]) => ({
+      updateOne: {
+        filter: { key },
+        update: { $set: { value: defaultValue.value, type: defaultValue.type } },
+        upsert: true,
+      },
+    }));
+
+    if (bulkOps.length > 0) {
+      await Content.bulkWrite(bulkOps, { ordered: false });
+    }
     cache.clear("content:");
     await logAudit({
       adminId: req.adminId,
       action: "content.reset",
       targetType: "Content",
       targetId: "all",
-      meta: { resetCount: Object.keys(DEFAULT_CONTENT).length },
+      meta: { resetCount: entries.length },
     });
 
     res.json({
       success: true,
       message: "All content reset to defaults",
-      resetCount: Object.keys(DEFAULT_CONTENT).length,
+      resetCount: entries.length,
     });
   }
 });

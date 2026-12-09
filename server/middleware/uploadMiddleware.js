@@ -14,7 +14,7 @@ cloudinary.config({
 const resumeStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
-    folder: "arv_resumes",
+    folder: `${env.cloudinary.folder}/resumes`,
     allowed_formats: ["pdf", "doc", "docx"],
     resource_type: "raw", // MUST be raw for PDFs
     type: "authenticated",
@@ -25,7 +25,7 @@ const resumeStorage = new CloudinaryStorage({
 const imageStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
-    folder: "arv_images",
+    folder: `${env.cloudinary.folder}/images`,
     allowed_formats: ["jpg", "jpeg", "png", "gif", "webp"],
     transformation: [{ width: 2000, crop: "limit" }],
   },
