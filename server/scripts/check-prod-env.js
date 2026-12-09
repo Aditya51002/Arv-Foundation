@@ -55,6 +55,13 @@ function checkProdEnv(envObj = process.env) {
     errors.push("FRONTEND_URLS must not contain localhost or 127.0.0.1 in production");
   }
 
+  const publicSiteUrl = (envObj.PUBLIC_SITE_URL || "").trim().toLowerCase();
+  if (!publicSiteUrl) {
+    errors.push("PUBLIC_SITE_URL must be set in production");
+  } else if (publicSiteUrl.includes("localhost") || publicSiteUrl.includes("127.0.0.1")) {
+    errors.push("PUBLIC_SITE_URL must not contain localhost or 127.0.0.1 in production");
+  }
+
   const folder = (envObj.CLOUDINARY_FOLDER || "arv-test").trim().toLowerCase();
   if (!folder || folder.includes("test")) {
     errors.push(`CLOUDINARY_FOLDER ("${envObj.CLOUDINARY_FOLDER || "arv-test"}") must not be empty or contain "test" in production`);

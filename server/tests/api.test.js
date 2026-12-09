@@ -1175,10 +1175,27 @@ describe("Environment Separation & Safe Content Seeding", () => {
       JWT_SECRET: "replace-with-a-long-random-user-jwt-secret",
       ADMIN_JWT_SECRET: "replace-with-a-different-long-random-admin-jwt-secret",
       FRONTEND_URLS: "http://localhost:5173,https://arvfoundation.org",
+      PUBLIC_SITE_URL: "http://localhost:5173",
       CLOUDINARY_FOLDER: "arv-test",
     });
     expect(bad.ok).toBe(false);
-    expect(bad.errors.length).toBeGreaterThanOrEqual(3);
+    expect(bad.errors.length).toBeGreaterThanOrEqual(4);
+
+    const missingSiteUrl = checkProdEnv({
+      MONGODB_URI: "mongodb+srv://produser:prodpass@prod.mongodb.net/arv_prod",
+      JWT_SECRET: "super-unique-prod-user-secret-xyz-123",
+      ADMIN_JWT_SECRET: "super-unique-prod-admin-secret-abc-456",
+      UNSUBSCRIBE_SECRET: "super-unique-prod-unsub-secret-789",
+      CLOUDINARY_CLOUD_NAME: "arv-prod-cloud",
+      CLOUDINARY_API_KEY: "987654321",
+      CLOUDINARY_API_SECRET: "prod-cld-secret",
+      EMAIL_USER: "contact@arvfoundation.org",
+      EMAIL_PASS: "prod-app-pass",
+      ADMIN_EMAIL: "admin@arvfoundation.org",
+      FRONTEND_URLS: "https://arvfoundation.org",
+      CLOUDINARY_FOLDER: "arv-prod",
+    });
+    expect(missingSiteUrl.ok).toBe(false);
 
     const good = checkProdEnv({
       MONGODB_URI: "mongodb+srv://produser:prodpass@prod.mongodb.net/arv_prod",
@@ -1192,6 +1209,7 @@ describe("Environment Separation & Safe Content Seeding", () => {
       EMAIL_PASS: "prod-app-pass",
       ADMIN_EMAIL: "admin@arvfoundation.org",
       FRONTEND_URLS: "https://arvfoundation.org",
+      PUBLIC_SITE_URL: "https://arvfoundation.org",
       CLOUDINARY_FOLDER: "arv-prod",
     });
     expect(good.ok).toBe(true);

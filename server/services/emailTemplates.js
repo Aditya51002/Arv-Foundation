@@ -284,6 +284,53 @@ function newsletterTemplate({ subject, bodyText, unsubscribeUrl }) {
   };
 }
 
+function passwordResetTemplate({ name, resetUrl, minutes }) {
+  const safeName = escapeHtml(name || "there");
+  const safeResetUrl = escapeHtml(resetUrl);
+  const safeMinutes = escapeHtml(minutes);
+
+  return {
+    subject: "Reset your ARV Foundation password",
+    html: `
+      <div style="font-family: sans-serif; max-width: 600px; color: #334155; line-height: 1.6; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+        <h2 style="margin-top: 0; color: #065f46;">Password Reset Request</h2>
+        <p>Hi ${safeName},</p>
+        <p>We received a request to reset the password for your ARV Foundation account. Click the button below to choose a new password:</p>
+        <p style="margin: 24px 0; text-align: center;">
+          <a href="${safeResetUrl}" style="background-color: #d97706; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
+            Reset Password
+          </a>
+        </p>
+        <p>This link is valid for <strong>${safeMinutes} minutes</strong>.</p>
+        <p style="font-size: 13px; color: #64748b;">
+          If you didn't ask for this, ignore this email. Your password won't change.
+        </p>
+      </div>
+    `,
+  };
+}
+
+function passwordChangedTemplate({ name, when, contactEmail = "arvcreation@gmail.com" }) {
+  const safeName = escapeHtml(name || "there");
+  const safeWhen = escapeHtml(when);
+  const safeContactEmail = escapeHtml(contactEmail);
+
+  return {
+    subject: "Your ARV Foundation password was changed",
+    html: `
+      <div style="font-family: sans-serif; max-width: 600px; color: #334155; line-height: 1.6; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+        <h2 style="margin-top: 0; color: #065f46;">Password Updated</h2>
+        <p>Hi ${safeName},</p>
+        <p>Your ARV Foundation account password was changed on <strong>${safeWhen}</strong>.</p>
+        <p style="font-size: 13px; color: #64748b;">
+          If this wasn't you, reset your password now or contact
+          <a href="mailto:${safeContactEmail}" style="color: #059669;">${safeContactEmail}</a>.
+        </p>
+      </div>
+    `,
+  };
+}
+
 module.exports = {
   escapeHtml,
   contactConfirmationTemplate,
@@ -295,4 +342,6 @@ module.exports = {
   internshipAdminTemplate,
   partnershipAdminTemplate,
   newsletterTemplate,
+  passwordResetTemplate,
+  passwordChangedTemplate,
 };

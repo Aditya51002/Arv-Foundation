@@ -83,6 +83,7 @@ Configure every environment variable from [`server/.env.example`](server/.env.ex
 - Important / recommended:
   - `ADMIN_JWT_SECRET`: must be distinct from `JWT_SECRET` (admins and users use separate signing secrets).
   - `FRONTEND_URLS`: comma-separated list of deployed frontend origins allowed by CORS (e.g., `https://arv-foundation.vercel.app`).
+  - `PUBLIC_SITE_URL`: canonical live frontend origin (defaults to `FRONTEND_URLS[0]`, required in production; must not contain `localhost`), used to build password reset links.
   - `ADMIN_EMAIL`: recipient address for admin form notifications.
   - `EMAIL_USER`: must be an **organisation-owned email account**, not a personal inbox.
   - `BREVO_API_KEY`: optional Brevo transactional HTTP API key (300 free emails/day); when set, outbound mail uses `https://api.brevo.com/v3/smtp/email` over HTTPS so SMTP port blocks on free hosts do not block delivery.
