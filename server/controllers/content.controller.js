@@ -7,6 +7,7 @@ const Content = require("../models/Content");
 const DOMPurify = require("isomorphic-dompurify");
 const asyncHandler = require("../utils/asyncHandler");
 const cache = require("../utils/cache");
+const { logAudit } = require("../utils/audit");
 const { DEFAULT_CONTENT, seedContentIfEmpty } = require("../seed/defaultContent");
 
 // GET /api/admin/content
@@ -51,6 +52,12 @@ const updateContent = asyncHandler(async (req, res) => {
     { upsert: true, new: true }
   );
   cache.clear("content:");
+  await logAudit({
+    adminId: req.adminId,
+    action: "content.update",
+    targetType: "Content",
+    targetId: key,
+  });
 
   res.json({
     success: true,
@@ -91,6 +98,12 @@ const batchUpdateContent = asyncHandler(async (req, res) => {
     await Content.bulkWrite(bulkOps);
   }
   cache.clear("content:");
+  await logAudit({
+    adminId: req.adminId,
+    action: "content.batch_update",
+    targetType: "Content",
+    meta: { updatedCount },
+  });
 
   res.json({
     success: true,
@@ -125,6 +138,13 @@ const resetContent = asyncHandler(async (req, res) => {
       await Content.bulkWrite(bulkOps);
     }
     cache.clear("content:");
+    await logAudit({
+      adminId: req.adminId,
+      action: "content.reset",
+      targetType: "Content",
+      targetId: page,
+      meta: { resetCount },
+    });
 
     res.json({
       success: true,
@@ -135,6 +155,13 @@ const resetContent = asyncHandler(async (req, res) => {
     await Content.deleteMany({});
     await seedContentIfEmpty();
     cache.clear("content:");
+    await logAudit({
+      adminId: req.adminId,
+      action: "content.reset",
+      targetType: "Content",
+      targetId: "all",
+      meta: { resetCount: Object.keys(DEFAULT_CONTENT).length },
+    });
 
     res.json({
       success: true,

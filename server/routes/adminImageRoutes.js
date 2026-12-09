@@ -7,6 +7,7 @@ const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { destroyCloudinaryAsset } = require("../utils/cloudinaryHelper");
 const cache = require("../utils/cache");
+const { logAudit } = require("../utils/audit");
 
 // GET all images (admin)
 router.get(
@@ -41,6 +42,12 @@ router.post(
 
     const savedImages = await Image.insertMany(imageDocs);
     cache.clear("images:");
+    await logAudit({
+      adminId: req.adminId,
+      action: "image.upload",
+      targetType: "Image",
+      meta: { count: savedImages.length },
+    });
     res.status(201).json(savedImages);
   })
 );
@@ -57,6 +64,12 @@ router.delete(
 
     await destroyCloudinaryAsset(image.filename, image.url);
     cache.clear("images:");
+    await logAudit({
+      adminId: req.adminId,
+      action: "image.delete",
+      targetType: "Image",
+      targetId: req.params.id,
+    });
     res.json({ message: "Image deleted" });
   })
 );

@@ -2,8 +2,10 @@ const express = require("express");
 const router = express.Router();
 const Contribution = require("../models/Contribution");
 const protectAdmin = require("../middleware/adminMiddleware");
+const requireRole = require("../middleware/requireRole");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
+const { logAudit } = require("../utils/audit");
 
 // GET /api/admin/contributions
 router.get(
@@ -69,6 +71,26 @@ router.patch(
         status: updated.status,
       },
     });
+  })
+);
+
+// DELETE /api/admin/contributions/:id
+router.delete(
+  "/:id",
+  protectAdmin,
+  requireRole("owner"),
+  asyncHandler(async (req, res) => {
+    const deleted = await Contribution.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: "Contribution not found" });
+    }
+    await logAudit({
+      adminId: req.adminId,
+      action: "contribution.delete",
+      targetType: "Contribution",
+      targetId: req.params.id,
+    });
+    return res.status(200).json({ message: "Contribution deleted successfully" });
   })
 );
 

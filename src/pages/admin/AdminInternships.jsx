@@ -11,6 +11,7 @@ import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
 import EmailFailedBadge from "../../components/EmailFailedBadge.jsx";
 import { api } from "../../utils/apiClient.js";
+import { useAdminRole } from "../../utils/useAdminRole.js";
 import {
   Trash2,
   Download,
@@ -23,6 +24,7 @@ import {
 
 const AdminInternships = () => {
   const navigate = useNavigate();
+  const { isOwner } = useAdminRole();
   const [internships, setInternships] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -254,15 +256,17 @@ const AdminInternships = () => {
                               : "—"}
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <button
-                              onClick={() => confirmDelete(item._id)}
-                              title="Delete application"
-                              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition
-                                bg-gradient-to-r from-red-500/80 to-orange-500/80 text-slate-800 shadow-lg shadow-red-500/20
-                                hover:from-red-500 hover:to-orange-500 hover:shadow-red-500/30"
-                            >
-                              <Trash2 size={13} /> Delete
-                            </button>
+                            {isOwner && (
+                              <button
+                                onClick={() => confirmDelete(item._id)}
+                                title="Delete application"
+                                className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition
+                                  bg-gradient-to-r from-red-500/80 to-orange-500/80 text-slate-800 shadow-lg shadow-red-500/20
+                                  hover:from-red-500 hover:to-orange-500 hover:shadow-red-500/30"
+                              >
+                                <Trash2 size={13} /> Delete
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -284,14 +288,16 @@ const AdminInternships = () => {
                             </p>
                             <p className="text-xs text-slate-500">{item.email}</p>
                           </div>
-                          <button
-                            onClick={() => confirmDelete(item._id)}
-                            className="shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition
-                              bg-gradient-to-r from-red-500/80 to-orange-500/80 text-slate-800
-                              hover:from-red-500 hover:to-orange-500"
-                          >
-                            <Trash2 size={12} /> Delete
-                          </button>
+                          {isOwner && (
+                            <button
+                              onClick={() => confirmDelete(item._id)}
+                              className="shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition
+                                bg-gradient-to-r from-red-500/80 to-orange-500/80 text-slate-800
+                                hover:from-red-500 hover:to-orange-500"
+                            >
+                              <Trash2 size={12} /> Delete
+                            </button>
+                          )}
                         </div>
                         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-500">
                           <span>Phone: {item.phone}</span>

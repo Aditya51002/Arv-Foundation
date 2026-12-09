@@ -43,6 +43,7 @@ const AdminCertificates = lazy(() => import("./pages/admin/AdminCertificates.jsx
 const AdminContacts = lazy(() => import("./pages/admin/AdminContacts.jsx"));
 const AdminVolunteers = lazy(() => import("./pages/admin/AdminVolunteers.jsx"));
 const AdminSubscribers = lazy(() => import("./pages/admin/AdminSubscribers.jsx"));
+const AdminAuditLog = lazy(() => import("./pages/admin/AdminAuditLog.jsx"));
 
 const PageFallback = () => (
   <div className="min-h-[50vh] flex items-center justify-center text-sm text-slate-500">
@@ -191,6 +192,14 @@ const AppShell = () => {
               element={
                 <AdminProtectedRoute>
                   <AdminSubscribers />
+                </AdminProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/audit"
+              element={
+                <AdminProtectedRoute>
+                  <AdminAuditLog />
                 </AdminProtectedRoute>
               }
             />

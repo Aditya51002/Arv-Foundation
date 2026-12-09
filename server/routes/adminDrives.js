@@ -12,6 +12,7 @@ const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { destroyCloudinaryAsset } = require("../utils/cloudinaryHelper");
 const cache = require("../utils/cache");
+const { logAudit } = require("../utils/audit");
 
 const createDriveValidators = [
   body("category")
@@ -112,6 +113,13 @@ router.post(
     });
     await drive.save();
     cache.clear("drives:");
+    await logAudit({
+      adminId: req.adminId,
+      action: "drive.create",
+      targetType: "Drive",
+      targetId: drive._id,
+      meta: { category: drive.category },
+    });
     res.status(201).json(drive);
   })
 );
@@ -128,6 +136,13 @@ router.put(
     drive.active = !drive.active;
     await drive.save();
     cache.clear("drives:");
+    await logAudit({
+      adminId: req.adminId,
+      action: "drive.toggle",
+      targetType: "Drive",
+      targetId: drive._id,
+      meta: { active: drive.active },
+    });
     res.json(drive);
   })
 );
@@ -162,6 +177,12 @@ router.put(
 
     await drive.save();
     cache.clear("drives:");
+    await logAudit({
+      adminId: req.adminId,
+      action: "drive.edit",
+      targetType: "Drive",
+      targetId: drive._id,
+    });
     res.json(drive);
   })
 );
@@ -177,6 +198,12 @@ router.delete(
 
     await destroyCloudinaryAsset(drive.imagePublicId, drive.image);
     cache.clear("drives:");
+    await logAudit({
+      adminId: req.adminId,
+      action: "drive.delete",
+      targetType: "Drive",
+      targetId: req.params.id,
+    });
     res.json({ message: "Drive deleted successfully" });
   })
 );

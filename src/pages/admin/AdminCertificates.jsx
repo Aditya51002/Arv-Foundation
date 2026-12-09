@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { api } from "../../utils/apiClient.js";
 import { ngoConfig, getCertificateTitle } from "../../data/ngoConfig.js";
 import PaginationControls from "../../components/PaginationControls.jsx";
+import { useAdminRole } from "../../utils/useAdminRole.js";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -143,6 +144,7 @@ const ApprovalModal = ({ req, onClose, onApprove }) => {
 // ══════════════════════════════════════════════════════════════════════════════
 
 const AdminCertificates = () => {
+  const { isOwner } = useAdminRole();
   const [requests, setRequests] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -314,13 +316,15 @@ const AdminCertificates = () => {
                   </button>
                 </>
               )}
-              <button
-                onClick={() => deleteRequest(req._id)}
-                className="ml-auto p-2 rounded-lg bg-white border border-slate-200 text-slate-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition"
-                title="Delete"
-              >
-                <Trash2 size={16} />
-              </button>
+              {isOwner && (
+                <button
+                  onClick={() => deleteRequest(req._id)}
+                  className="ml-auto p-2 rounded-lg bg-white border border-slate-200 text-slate-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition"
+                  title="Delete"
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
             </div>
           </motion.div>
         ))}

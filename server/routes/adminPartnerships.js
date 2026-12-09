@@ -2,8 +2,10 @@ const express = require("express");
 const router = express.Router();
 const PartnershipProposal = require("../models/PartnershipProposal");
 const protectAdmin = require("../middleware/adminMiddleware");
+const requireRole = require("../middleware/requireRole");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
+const { logAudit } = require("../utils/audit");
 
 // GET /api/admin/partnerships
 router.get(
@@ -61,6 +63,26 @@ router.patch(
     }
 
     return res.status(200).json({ message: "Status updated successfully", proposal: updated });
+  })
+);
+
+// DELETE /api/admin/partnerships/:id
+router.delete(
+  "/:id",
+  protectAdmin,
+  requireRole("owner"),
+  asyncHandler(async (req, res) => {
+    const deleted = await PartnershipProposal.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: "Partnership proposal not found" });
+    }
+    await logAudit({
+      adminId: req.adminId,
+      action: "partnership.delete",
+      targetType: "PartnershipProposal",
+      targetId: req.params.id,
+    });
+    return res.status(200).json({ message: "Partnership proposal deleted successfully" });
   })
 );
 

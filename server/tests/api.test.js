@@ -75,6 +75,7 @@ const Content = require("../models/Content");
 const InternshipApplication = require("../models/InternshipApplication");
 const PartnershipProposal = require("../models/PartnershipProposal");
 const Contribution = require("../models/Contribution");
+const AuditLog = require("../models/AuditLog");
 const cache = require("../utils/cache");
 const { runRetention } = require("../scripts/retention");
 const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
@@ -109,6 +110,7 @@ beforeAll(async () => {
     username: "testadmin",
     email: "admin@test.org",
     password: "StrongPassword123!",
+    role: "owner",
   });
   await admin.save();
 
@@ -997,5 +999,97 @@ describe("DPDP Privacy, Consent, Private Resumes & Retention", () => {
     // Cleanup records inserted for this test
     await Contact.deleteOne({ _id: oldContact._id });
     await InternshipApplication.deleteOne({ _id: oldInternship._id });
+  });
+});
+
+describe("Admin Safety: Roles, Session Revocation & Audit Log", () => {
+  it("returns 403 when an editor attempts owner-only actions such as content reset", async () => {
+    const editor = await Admin.create({
+      username: "editoradmin",
+      email: "editor@test.org",
+      password: "EditorPassword123!",
+      role: "editor",
+    });
+
+    const loginRes = await request(app)
+      .post("/api/admin/login")
+      .send({ email: editor.email, password: "EditorPassword123!" });
+    expect(loginRes.status).toBe(200);
+    const editorToken = loginRes.body.token;
+    expect(loginRes.body.admin.role).toBe("editor");
+
+    const meRes = await request(app)
+      .get("/api/admin/me")
+      .set("Authorization", `Bearer ${editorToken}`);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.role).toBe("editor");
+
+    const resetRes = await request(app)
+      .post("/api/admin/content/reset")
+      .set("Authorization", `Bearer ${editorToken}`);
+    expect(resetRes.status).toBe(403);
+
+    const auditRes = await request(app)
+      .get("/api/admin/audit")
+      .set("Authorization", `Bearer ${editorToken}`);
+    expect(auditRes.status).toBe(403);
+
+    const exportRes = await request(app)
+      .get("/api/admin/subscribers/export.csv")
+      .set("Authorization", `Bearer ${editorToken}`);
+    expect(exportRes.status).toBe(403);
+
+    await Admin.deleteOne({ _id: editor._id });
+  });
+
+  it("bumping tokenVersion via POST /api/admin/logout-all invalidates existing tokens with 401", async () => {
+    const revokeRes = await request(app)
+      .post("/api/admin/logout-all")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(revokeRes.status).toBe(200);
+
+    const staleRes = await request(app)
+      .get("/api/admin/me")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(staleRes.status).toBe(401);
+
+    // Re-authenticate as owner so adminToken stays valid
+    const relogin = await request(app)
+      .post("/api/admin/login")
+      .send({ email: "admin@test.org", password: "StrongPassword123!" });
+    expect(relogin.status).toBe(200);
+    adminToken = relogin.body.token;
+  });
+
+  it("approving a certificate creates an audit log entry readable via GET /api/admin/audit", async () => {
+    await AuditLog.deleteMany({});
+    const pending = await CertificateRequest.create({
+      user: testUser._id,
+      userName: "Audited Recipient",
+      email: "audited@test.org",
+      certificateType: "volunteering",
+      role: "Volunteer",
+      programName: "Audit Drive",
+      durationStart: new Date("2026-01-01"),
+      durationEnd: new Date("2026-02-01"),
+      description: "Volunteered in camp",
+    });
+
+    const approveRes = await request(app)
+      .patch(`/api/admin/certificates/${pending._id}/status`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ status: "approved" });
+    expect(approveRes.status).toBe(200);
+
+    const auditList = await request(app)
+      .get("/api/admin/audit")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(auditList.status).toBe(200);
+    expect(Array.isArray(auditList.body.items)).toBe(true);
+    const entry = auditList.body.items.find(
+      (item) => item.action === "certificate.approved" && item.targetId === String(pending._id)
+    );
+    expect(entry).toBeTruthy();
+    expect(entry.targetType).toBe("CertificateRequest");
   });
 });

@@ -3,8 +3,10 @@ const router = express.Router();
 const CertificateRequest = require("../models/CertificateRequest");
 const Counter = require("../models/Counter");
 const protectAdmin = require("../middleware/adminMiddleware");
+const requireRole = require("../middleware/requireRole");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
+const { logAudit } = require("../utils/audit");
 
 // Apply admin protection to all routes in this file
 router.use(protectAdmin);
@@ -122,6 +124,18 @@ router.patch(
         .json({ success: false, message: "Certificate request not found" });
     }
 
+    if (status === "approved" || status === "rejected") {
+      await logAudit({
+        adminId: req.adminId,
+        action: `certificate.${status}`,
+        targetType: "CertificateRequest",
+        targetId: updatedRequest._id,
+        meta: updatedRequest.certificateNumber
+          ? { certificateNumber: updatedRequest.certificateNumber }
+          : null,
+      });
+    }
+
     res.json(updatedRequest);
   })
 );
@@ -129,6 +143,7 @@ router.patch(
 // ── DELETE /api/admin/certificates/:id ────────────────────────────────────
 router.delete(
   "/:id",
+  requireRole("owner"),
   asyncHandler(async (req, res) => {
     const deletedRequest = await CertificateRequest.findByIdAndDelete(
       req.params.id
@@ -138,6 +153,13 @@ router.delete(
         .status(404)
         .json({ success: false, message: "Certificate request not found" });
     }
+    await logAudit({
+      adminId: req.adminId,
+      action: "certificate.delete",
+      targetType: "CertificateRequest",
+      targetId: req.params.id,
+      meta: { certificateNumber: deletedRequest.certificateNumber || null },
+    });
     res.json({ message: "Request deleted successfully" });
   })
 );

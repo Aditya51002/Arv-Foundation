@@ -1,8 +1,10 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Menu, X, LogOut } from "lucide-react";
+import { useAdminRole } from "../utils/useAdminRole.js";
+import { api } from "../utils/apiClient.js";
 
-const navItems = [
+const baseNavItems = [
   { label: "Dashboard", to: "/admin" },
   { label: "Drives", to: "/admin/drives" },
   { label: "Gallery", to: "/admin/gallery" },
@@ -13,11 +15,26 @@ const navItems = [
   { label: "Contacts", to: "/admin/contacts" },
   { label: "Volunteers", to: "/admin/volunteers" },
   { label: "Subscribers", to: "/admin/subscribers" },
+  { label: "Audit Log", to: "/admin/audit", ownerOnly: true },
 ];
 
 const AdminLayout = ({ title, subtitle, onLogout, children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const { isOwner } = useAdminRole();
+  const navItems = baseNavItems.filter((item) => !item.ownerOnly || isOwner);
+
+  const handleLogoutAll = async () => {
+    if (!window.confirm("Revoke all admin sessions everywhere? Every admin will need to log in again.")) {
+      return;
+    }
+    try {
+      await api("/api/admin/logout-all", { method: "POST", auth: "admin" });
+      onLogout();
+    } catch (err) {
+      alert(err.message || "Failed to revoke sessions");
+    }
+  };
 
   // Close sidebar on route change (mobile)
   useEffect(() => {
@@ -148,13 +165,24 @@ const AdminLayout = ({ title, subtitle, onLogout, children }) => {
                 <h1 className="text-xl font-semibold">{title}</h1>
                 {subtitle && <p className="text-sm text-slate-600 mt-0.5">{subtitle}</p>}
               </div>
-              <button
-                type="button"
-                onClick={onLogout}
-                className="rounded-full border border-slate-300 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-800 hover:bg-slate-100 transition"
-              >
-                Logout
-              </button>
+              <div className="flex items-center gap-2">
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={handleLogoutAll}
+                    className="rounded-full border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/20 transition"
+                  >
+                    Revoke All Sessions
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="rounded-full border border-slate-300 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-800 hover:bg-slate-100 transition"
+                >
+                  Logout
+                </button>
+              </div>
             </header>
 
             {/* Mobile subtitle (title already in top bar) */}

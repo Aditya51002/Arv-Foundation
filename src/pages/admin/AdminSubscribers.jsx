@@ -4,6 +4,7 @@ import { logoutAdmin } from "../../utils/adminAuth.js";
 import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
 import { api } from "../../utils/apiClient.js";
+import { useAdminRole } from "../../utils/useAdminRole.js";
 import {
   Search,
   Loader2,
@@ -16,6 +17,7 @@ import {
 
 const AdminSubscribers = () => {
   const navigate = useNavigate();
+  const { isOwner } = useAdminRole();
   const [subscribers, setSubscribers] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -157,13 +159,15 @@ const AdminSubscribers = () => {
                   className="w-full rounded-xl border border-slate-300 bg-white/80 pl-9 pr-4 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-400/40 transition"
                 />
               </div>
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-700 hover:bg-emerald-500/20 transition"
-              >
-                <Download size={15} /> Export CSV
-              </button>
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-700 hover:bg-emerald-500/20 transition"
+                >
+                  <Download size={15} /> Export CSV
+                </button>
+              )}
             </div>
 
             {filtered.length > 0 ? (

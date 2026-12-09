@@ -2,8 +2,10 @@ const express = require("express");
 const router = express.Router();
 const Subscriber = require("../models/Subscriber");
 const protectAdmin = require("../middleware/adminMiddleware");
+const requireRole = require("../middleware/requireRole");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
+const { logAudit } = require("../utils/audit");
 
 function escapeCsvCell(value) {
   let str = value === null || value === undefined ? "" : String(value);
@@ -18,7 +20,8 @@ router.use(protectAdmin);
 // GET /api/admin/subscribers/export.csv
 router.get(
   "/export.csv",
-  asyncHandler(async (_req, res) => {
+  requireRole("owner"),
+  asyncHandler(async (req, res) => {
     const subscribers = await Subscriber.find().sort({ subscribedAt: -1 }).lean();
     const header = "email,active,subscribedAt";
     const rows = subscribers.map((s) =>
@@ -29,6 +32,13 @@ router.get(
       ].join(",")
     );
     const csv = [header, ...rows].join("\n");
+
+    await logAudit({
+      adminId: req.adminId,
+      action: "subscribers.export",
+      targetType: "Subscriber",
+      meta: { count: subscribers.length },
+    });
 
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", 'attachment; filename="subscribers.csv"');

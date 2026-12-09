@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
 const env = require("../config/env");
+const Admin = require("../models/Admin");
 
-const protectAdmin = (req, res, next) => {
+const protectAdmin = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -17,9 +18,19 @@ const protectAdmin = (req, res, next) => {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
 
-    req.adminId = decoded.id;
+    const admin = await Admin.findById(decoded.id)
+      .select("tokenVersion role")
+      .lean();
+
+    const tokenVer = typeof decoded.tokenVersion === "number" ? decoded.tokenVersion : 0;
+    if (!admin || (admin.tokenVersion ?? 0) !== tokenVer) {
+      return res.status(401).json({ success: false, message: "Invalid or revoked token" });
+    }
+
+    req.adminId = String(decoded.id);
+    req.adminRole = admin.role || "editor";
     next();
-  } catch (err) {
+  } catch (_err) {
     return res.status(401).json({ success: false, message: "Invalid or expired token" });
   }
 };

@@ -5,10 +5,12 @@ import AdminLayout from "../../components/AdminLayout.jsx";
 import PaginationControls from "../../components/PaginationControls.jsx";
 import EmailFailedBadge from "../../components/EmailFailedBadge.jsx";
 import { api } from "../../utils/apiClient.js";
+import { useAdminRole } from "../../utils/useAdminRole.js";
 import { Trash2, Search, Loader2, AlertCircle, Inbox, X } from "lucide-react";
 
 const AdminContacts = () => {
   const navigate = useNavigate();
+  const { isOwner } = useAdminRole();
   const [contacts, setContacts] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -229,12 +231,14 @@ const AdminContacts = () => {
                             </div>
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <button
-                              onClick={() => setDeleteTarget(item._id)}
-                              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold bg-red-500/15 text-red-600 hover:bg-red-500/25 transition"
-                            >
-                              <Trash2 size={13} /> Delete
-                            </button>
+                            {isOwner && (
+                              <button
+                                onClick={() => setDeleteTarget(item._id)}
+                                className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold bg-red-500/15 text-red-600 hover:bg-red-500/25 transition"
+                              >
+                                <Trash2 size={13} /> Delete
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -266,12 +270,14 @@ const AdminContacts = () => {
                             <option value="contacted">Contacted</option>
                             <option value="closed">Closed</option>
                           </select>
-                          <button
-                            onClick={() => setDeleteTarget(item._id)}
-                            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold bg-red-500/15 text-red-600"
-                          >
-                            <Trash2 size={12} /> Delete
-                          </button>
+                          {isOwner && (
+                            <button
+                              onClick={() => setDeleteTarget(item._id)}
+                              className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold bg-red-500/15 text-red-600"
+                            >
+                              <Trash2 size={12} /> Delete
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))}

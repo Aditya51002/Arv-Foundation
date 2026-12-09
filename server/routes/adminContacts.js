@@ -2,8 +2,10 @@ const express = require("express");
 const router = express.Router();
 const Contact = require("../models/Contact");
 const protectAdmin = require("../middleware/adminMiddleware");
+const requireRole = require("../middleware/requireRole");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
+const { logAudit } = require("../utils/audit");
 
 router.use(protectAdmin);
 
@@ -48,11 +50,18 @@ router.patch(
 // DELETE /api/admin/contacts/:id
 router.delete(
   "/:id",
+  requireRole("owner"),
   asyncHandler(async (req, res) => {
     const deleted = await Contact.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ success: false, message: "Contact not found" });
     }
+    await logAudit({
+      adminId: req.adminId,
+      action: "contact.delete",
+      targetType: "Contact",
+      targetId: req.params.id,
+    });
     res.json({ message: "Contact deleted successfully" });
   })
 );

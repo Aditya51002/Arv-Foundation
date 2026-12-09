@@ -2,9 +2,11 @@ const express = require("express");
 const router = express.Router();
 const InternshipApplication = require("../models/InternshipApplication");
 const protectAdmin = require("../middleware/adminMiddleware");
+const requireRole = require("../middleware/requireRole");
 const { cloudinary } = require("../middleware/uploadMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
+const { logAudit } = require("../utils/audit");
 const {
   destroyCloudinaryAsset,
   derivePublicIdFromUrl,
@@ -87,12 +89,19 @@ router.get(
 router.delete(
   "/:id",
   protectAdmin,
+  requireRole("owner"),
   asyncHandler(async (req, res) => {
     const deleted = await InternshipApplication.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ success: false, message: "Internship application not found" });
     }
     await destroyCloudinaryAsset(deleted.resumePublicId, deleted.resume, "raw");
+    await logAudit({
+      adminId: req.adminId,
+      action: "internship.delete",
+      targetType: "InternshipApplication",
+      targetId: req.params.id,
+    });
     return res.status(200).json({ message: "Internship application deleted successfully" });
   })
 );

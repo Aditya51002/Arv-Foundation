@@ -17,6 +17,7 @@ import {
 import AdminLayout from "../../components/AdminLayout.jsx";
 import { fetchAllContent, updateContent, batchUpdateContent, resetContentToDefaults, getContentStats } from "../../utils/contentApi.js";
 import { clearContentCache } from "../../utils/useDynamicContent.js";
+import { useAdminRole } from "../../utils/useAdminRole.js";
 import { 
   getContentPages, 
   getContentSections, 
@@ -26,6 +27,7 @@ import {
 
 
 const AdminContent = ({ onLogout }) => {
+  const { isOwner } = useAdminRole();
   // State management
   const [content, setContent] = useState({});
   const [loading, setLoading] = useState(true);
@@ -238,14 +240,16 @@ const AdminContent = ({ onLogout }) => {
             </select>
           )}
 
-          <button
-            onClick={() => handleReset(selectedPage || null)}
-            disabled={saving}
-            className="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-xl border border-red-400/30 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition disabled:opacity-50"
-          >
-            <RotateCcw size={14} />
-            Reset {selectedPage ? selectedPage : "All"}
-          </button>
+          {isOwner && (
+            <button
+              onClick={() => handleReset(selectedPage || null)}
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-xl border border-red-400/30 bg-red-500/10 text-red-600 hover:bg-red-500/20 transition disabled:opacity-50"
+            >
+              <RotateCcw size={14} />
+              Reset {selectedPage ? selectedPage : "All"}
+            </button>
+          )}
         </div>
       </div>
 

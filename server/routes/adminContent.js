@@ -15,6 +15,7 @@ const {
   resetContent 
 } = require('../controllers/content.controller.js');
 const protectAdmin = require('../middleware/adminMiddleware.js');
+const requireRole = require('../middleware/requireRole.js');
 
 const router = express.Router();
 
@@ -30,10 +31,10 @@ router.put('/batch', batchUpdateContent);
 // Update specific content by key
 router.put('/:key', updateContent);
 
-// Reset all content to defaults
-router.post('/reset', resetContent);
+// Reset all content to defaults (owner only)
+router.post('/reset', requireRole('owner'), resetContent);
 
-// Reset specific page content to defaults  
-router.post('/reset/:page', resetContent);
+// Reset specific page content to defaults (owner only)
+router.post('/reset/:page', requireRole('owner'), resetContent);
 
 module.exports = router;
