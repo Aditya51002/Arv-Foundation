@@ -229,7 +229,7 @@ const Donate = () => {
         {selectedContributions.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {selectedContributions.map(type => (
-              <span key={type} className="badge text-[10px] bg-amber-300/15 text-amber-100 border border-amber-200/20 px-2 py-1 rounded-md">
+              <span key={type} className="badge text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-2 py-1 rounded-md">
                 {cards.find(card => card.id === type)?.title || type}
               </span>
             ))}
@@ -264,7 +264,7 @@ const Donate = () => {
           <motion.p 
             initial={{ opacity: 0, x: -10 }} 
             animate={{ opacity: 1, x: 0 }} 
-            className="text-sm text-amber-300 font-medium italic"
+            className="text-sm text-amber-700 font-medium italic"
           >
             {confirmation}
           </motion.p>

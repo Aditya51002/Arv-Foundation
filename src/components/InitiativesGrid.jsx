@@ -59,7 +59,7 @@ const InitiativesGrid = () => {
               </p>
 
               <div className="mt-4">
-                <span className="text-sm text-amber-300 inline-flex items-center gap-2">
+                <span className="text-sm text-amber-700 font-medium inline-flex items-center gap-2">
                   {lang === "hi" ? "और पढ़ें" : "Read more"} <ArrowRight size={14} />
                 </span>
               </div>

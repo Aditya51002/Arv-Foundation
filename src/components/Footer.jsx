@@ -57,9 +57,10 @@ const Footer = () => {
                 <input
                   type="email"
                   name="email"
+                  aria-label={isHindi ? "समाचार पत्र के लिए ईमेल" : "Email address for newsletter"}
                   placeholder={isHindi ? "न्यूज़लेटर की सदस्यता लें..." : "Subscribe to newsletter..."}
                   required
-                  className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                  className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -96,7 +97,7 @@ const Footer = () => {
                 <li key={path}>
                   <Link
                     to={path}
-                    className="text-sm text-slate-500 transition hover:text-amber-300"
+                    className="text-sm text-slate-600 transition hover:text-amber-700"
                   >
                     {label}
                   </Link>
@@ -115,7 +116,7 @@ const Footer = () => {
                 <li key={path}>
                   <Link
                     to={path}
-                    className="text-sm text-slate-500 transition hover:text-amber-300"
+                    className="text-sm text-slate-600 transition hover:text-amber-700"
                   >
                     {label}
                   </Link>
@@ -131,19 +132,19 @@ const Footer = () => {
             </h4>
             <ul className="space-y-3 text-sm text-slate-500">
               <li className="flex items-start gap-2">
-                <Mail size={16} className="mt-0.5 shrink-0 text-amber-300/70" />
+                <Mail size={16} className="mt-0.5 shrink-0 text-amber-600" />
                 <a href={`mailto:${ngoConfig.email}`} className="transition hover:text-slate-800">
                   {ngoConfig.email}
                 </a>
               </li>
               <li className="flex items-start gap-2">
-                <Phone size={16} className="mt-0.5 shrink-0 text-amber-300/70" />
+                <Phone size={16} className="mt-0.5 shrink-0 text-amber-600" />
                 <a href={`tel:${ngoConfig.phone.replace(/\s+/g, "")}`} className="transition hover:text-slate-800">
                   {ngoConfig.phone}
                 </a>
               </li>
               <li className="flex items-start gap-2">
-                <MapPin size={16} className="mt-0.5 shrink-0 text-amber-300/70" />
+                <MapPin size={16} className="mt-0.5 shrink-0 text-amber-600" />
                 <span>{isHindi ? ngoConfig.addressHi : ngoConfig.address}</span>
               </li>
             </ul>

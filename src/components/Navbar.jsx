@@ -110,6 +110,8 @@ const Navbar = () => {
                 <img
                   src="/ngo-logo.jpeg"
                   alt="ARV Foundation logo"
+                  width={48}
+                  height={48}
                   className="h-full w-full object-cover object-center transform scale-110"
                 />
               </div>
@@ -257,7 +259,10 @@ const Navbar = () => {
 
               {/* Mobile menu toggle */}
               <button
+                type="button"
                 onClick={() => setOpen((v) => !v)}
+                aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+                aria-expanded={open}
                 className="md:hidden inline-flex items-center justify-center h-10 w-10 rounded-full bg-white/90 border border-slate-300 cta-raise"
               >
                 {open ? <X size={20} className="icon-pop" /> : <Menu size={20} className="icon-pop" />}
@@ -332,7 +337,7 @@ const Navbar = () => {
                     <Link
                       to="/admin"
                       onClick={() => setOpen(false)}
-                      className="rounded-lg px-3 py-2 text-sm font-semibold text-emerald-100 bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center gap-2"
+                      className="rounded-lg px-3 py-2 text-sm font-semibold text-emerald-800 bg-emerald-500/15 hover:bg-emerald-500/25 flex items-center gap-2"
                     >
                       {lang === "hi" ? "एडमिन डैशबोर्ड" : "Admin Dashboard"}
                     </Link>

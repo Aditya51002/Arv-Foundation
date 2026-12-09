@@ -132,7 +132,7 @@ const Hero = () => {
         <div className="space-y-6">
           {/* <div className="badge w-fit">{lang === "hi" ? "गैर-सरकारी संगठन" : "Non-Governmental Organization"}</div> */}
           <motion.h1
-            initial={{ opacity: 0, y: 20, scale: 0.98 }}
+            initial={false}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             whileHover={{ scale: 1.02 }}
             transition={{ duration: 0.7, ease: "easeOut" }}
@@ -143,7 +143,7 @@ const Hero = () => {
             </span>
           </motion.h1>
           <motion.p
-            initial={{ opacity: 0, y: 18 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
             className={`text-lg text-slate-700 max-w-2xl ${lang === "hi" ? "font-devanagari" : ""}`}
@@ -212,7 +212,7 @@ const Hero = () => {
             <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-white/0" />
             <div className="relative space-y-4">
               <p className="pill w-fit">Since 2017</p>
-              <h3 className="text-2xl font-semibold">ARV Impact Snapshot</h3>
+              <h2 className="text-2xl font-semibold">ARV Impact Snapshot</h2>
               <div className="grid grid-cols-2 gap-3 text-sm text-slate-700">
                 <div className="rounded-xl bg-white/80 border border-slate-300 p-3">
                   <p className="text-3xl font-bold text-amber-600"><AnimatedCounter to={50000} suffix="+" duration={1400} /></p>

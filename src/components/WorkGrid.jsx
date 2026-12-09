@@ -102,9 +102,9 @@ const WorkGrid = () => {
               {/* short summary (2-3 lines) + read more link */}
               <p className={`mt-3 text-sm text-slate-700 leading-relaxed ${lang === "hi" ? "font-devanagari" : ""} line-clamp-3`}>{item.description}</p>
               <div className="mt-3">
-                <Link to={`/work/${slug}`} className="text-sm text-amber-300 hover:underline inline-flex items-center gap-2">
+                <span className="text-sm text-amber-700 font-medium inline-flex items-center gap-2">
                   {lang === "hi" ? "और पढ़ें" : "Read more"} <ArrowRight size={14} />
-                </Link>
+                </span>
               </div>
             </motion.div>
           </Link>

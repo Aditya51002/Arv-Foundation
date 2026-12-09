@@ -123,8 +123,9 @@ const ContactSection = () => {
         className="glass-card p-6 border border-slate-300 grid gap-4"
       >
         <div className="grid gap-3">
-          <label className="text-sm text-slate-600">{form.name}</label>
+          <label htmlFor="contact-name" className="text-sm text-slate-600">{form.name}</label>
           <input
+            id="contact-name"
             name="name"
             value={formData.name}
             onChange={handleChange}
@@ -134,8 +135,9 @@ const ContactSection = () => {
         </div>
 
         <div className="grid gap-3">
-          <label className="text-sm text-slate-600">{form.email}</label>
+          <label htmlFor="contact-email" className="text-sm text-slate-600">{form.email}</label>
           <input
+            id="contact-email"
             name="email"
             type="email"
             value={formData.email}
@@ -146,8 +148,9 @@ const ContactSection = () => {
         </div>
 
         <div className="grid gap-3">
-          <label className="text-sm text-slate-600">{form.phone}</label>
+          <label htmlFor="contact-phone" className="text-sm text-slate-600">{form.phone}</label>
           <input
+            id="contact-phone"
             name="phone"
             value={formData.phone}
             onChange={handleChange}
@@ -157,8 +160,9 @@ const ContactSection = () => {
         </div>
 
         <div className="grid gap-3">
-          <label className="text-sm text-slate-600">{form.message}</label>
+          <label htmlFor="contact-message" className="text-sm text-slate-600">{form.message}</label>
           <textarea
+            id="contact-message"
             name="message"
             rows={4}
             value={formData.message}

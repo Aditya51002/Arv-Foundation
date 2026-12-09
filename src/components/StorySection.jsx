@@ -71,6 +71,7 @@ const StorySection = ({ leftImage = null, rightImage = null, leftLabel = "Before
         {/* Divider handle */}
         <div
           role="slider"
+          aria-label={`${leftLabel} and ${rightLabel} comparison slider`}
           aria-valuemin={5}
           aria-valuemax={95}
           aria-valuenow={Math.round(pos)}

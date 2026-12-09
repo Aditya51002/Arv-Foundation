@@ -81,8 +81,10 @@ export default function QuickVolunteer({ open, onClose }) {
         className="relative w-full max-w-lg p-6 bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-300 z-[10000]"
       >
         <button
+          type="button"
           onClick={onClose}
           disabled={loading}
+          aria-label="Close volunteer modal"
           className="absolute top-4 right-4 text-slate-700 hover:text-slate-800 disabled:opacity-50"
         >
           <X size={20} />
@@ -99,6 +101,7 @@ export default function QuickVolunteer({ open, onClose }) {
 
         <div className="grid gap-4">
           <input
+            aria-label={isHindi ? "आपका नाम" : "Your name"}
             value={name}
             disabled={loading}
             onChange={(e) => setName(e.target.value)}
@@ -106,6 +109,7 @@ export default function QuickVolunteer({ open, onClose }) {
             placeholder={isHindi ? "आपका नाम" : "Your name"}
           />
           <input
+            aria-label={isHindi ? "ईमेल" : "Email"}
             value={email}
             disabled={loading}
             type="email"
@@ -114,6 +118,7 @@ export default function QuickVolunteer({ open, onClose }) {
             placeholder={isHindi ? "ईमेल" : "Email"}
           />
           <textarea
+            aria-label={isHindi ? "आप कैसे मदद कर सकते हैं (वैकल्पिक)" : "How you can help (optional)"}
             value={message}
             disabled={loading}
             onChange={(e) => setMessage(e.target.value)}

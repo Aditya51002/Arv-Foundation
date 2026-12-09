@@ -41,9 +41,9 @@ const Branches = () => {
                     <Icon size={18} />
                   </div>
                   <div className="flex-1">
-                    <h4 className={`text-md font-semibold text-slate-800 ${lang === "hi" ? "font-devanagari" : ""}`}>
+                    <h3 className={`text-md font-semibold text-slate-800 ${lang === "hi" ? "font-devanagari" : ""}`}>
                       {b.title}
-                    </h4>
+                    </h3>
                     <p className={`mt-2 text-sm text-slate-600 leading-relaxed ${lang === "hi" ? "font-devanagari" : ""}`}>
                       {b.description}
                     </p>

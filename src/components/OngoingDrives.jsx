@@ -92,6 +92,8 @@ const DriveDetailModal = ({ drive, onClose }) => {
               <div className="relative w-full h-56 sm:h-72 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
                 <img
                   src={cldUrl(drive.image, { width: 1200 })}
+                  width={1200}
+                  height={576}
                   decoding="async"
                   alt={drive.category}
                   className="w-full h-full object-cover"
@@ -243,6 +245,8 @@ const OngoingDrives = () => {
             <div className="w-full h-44 overflow-hidden rounded-xl mb-4 relative">
               <img
                 src={cldUrl(drive.image, { width: 600 })}
+                width={600}
+                height={352}
                 loading="lazy"
                 decoding="async"
                 alt={drive.category}
