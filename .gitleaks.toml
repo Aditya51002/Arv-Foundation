@@ -1,0 +1,10 @@
+title = "ARV Foundation Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow synthetic deterministic test dummy constant in E2E harness"
+regexes = [
+  '''e2e-unsub-secret-abcdef1234''',
+]
