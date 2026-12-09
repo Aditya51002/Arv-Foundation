@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const PartnershipProposal = require("../models/PartnershipProposal");
 const { body } = require("express-validator");
-const { validate } = require("../middleware/validate");
+const { validate, requireConsent } = require("../middleware/validate");
 const { formLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
 const { sendPartnershipNotification } = require("../services/mailer");
@@ -20,6 +20,7 @@ router.post(
     body("offerDetails").trim().notEmpty().withMessage("Offer details are required").isLength({ max: 3000 }),
     body("duration").optional({ checkFalsy: true }).trim().isLength({ max: 100 }),
     body("capacity").optional({ checkFalsy: true }).trim().isLength({ max: 100 }),
+    requireConsent,
   ],
   validate,
   asyncHandler(async (req, res) => {
@@ -45,6 +46,7 @@ router.post(
       offerDetails,
       duration,
       capacity,
+      consentAt: new Date(),
     });
     await proposal.save();
 

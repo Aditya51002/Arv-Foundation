@@ -27,6 +27,10 @@ const volunteerSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    consentAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );

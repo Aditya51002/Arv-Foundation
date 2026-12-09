@@ -1,0 +1,38 @@
+name: Data Retention Dry Run
+
+on:
+  schedule:
+    # Weekly on Sunday at 21:00 UTC
+    - cron: "0 21 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retention-dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+
+      # Switching from --dry-run to --apply permanently deletes expired records and resumes.
+      # Enabling --apply is a human decision; this workflow intentionally runs in --dry-run mode only.
+      - name: Run retention script (dry-run only)
+        working-directory: server
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI_BACKUP }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          RETENTION_MONTHS: "24"
+        run: node scripts/retention.js --dry-run

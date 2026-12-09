@@ -6,6 +6,7 @@ import SectionHeading from "../components/SectionHeading.jsx";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { ngoConfig } from "../data/ngoConfig.js";
 import { API_URL } from "../config";
+import ConsentCheckbox from "../components/ConsentCheckbox.jsx";
 const copy = {
 	en: {
     
@@ -191,6 +192,7 @@ const Partners = () => {
 	});
 	const [isReadyToSubmit, setIsReadyToSubmit] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
+	const [consent, setConsent] = useState(false);
 
 	useEffect(() => {
 		const ready =
@@ -200,9 +202,10 @@ const Partners = () => {
 			formData.phone.trim() &&
 			formData.location.trim() &&
 			formData.offerDetails.trim() &&
-			selectedCategories.length > 0;
+			selectedCategories.length > 0 &&
+			consent;
 		setIsReadyToSubmit(Boolean(ready));
-	}, [formData, selectedCategories]);
+	}, [formData, selectedCategories, consent]);
 
 
 
@@ -224,6 +227,7 @@ const Partners = () => {
 
   const payload = {
     ...formData,
+    consent: true,
     partnershipTypes: selectedCategories.map((key) => {
       const item = categoryMap.get(key);
       return item ? item.en : key;
@@ -253,6 +257,7 @@ const Partners = () => {
         capacity: ""
       });
       setSelectedCategories([]);
+      setConsent(false);
     } else {
       alert("Submission failed: " + (data.message || "Please check the form and try again."));
     }
@@ -482,6 +487,13 @@ const Partners = () => {
 							/>
 						</label>
 					</div>
+
+					<ConsentCheckbox
+						id="partner-privacy-consent"
+						checked={consent}
+						onChange={setConsent}
+						disabled={submitting}
+					/>
 
 					<button
   type="submit"

@@ -154,10 +154,18 @@ const Footer = () => {
       {/* Bottom bar */}
       <div className="border-t border-slate-300 py-4">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-6 sm:flex-row">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             © {new Date().getFullYear()} ARV Foundation. {isHindi ? "सर्वाधिकार सुरक्षित।" : "All Rights Reserved."}
           </p>
-          <p className="flex items-center gap-1 text-xs text-slate-400">
+          <div className="flex items-center gap-4 text-xs text-slate-500">
+            <Link to="/privacy" className="hover:text-slate-800 underline">
+              {isHindi ? "गोपनीयता नीति" : "Privacy Policy"}
+            </Link>
+            <Link to="/terms" className="hover:text-slate-800 underline">
+              {isHindi ? "नियम एवं शर्तें" : "Terms"}
+            </Link>
+          </div>
+          <p className="flex items-center gap-1 text-xs text-slate-500">
             {isHindi ? "से बनाया गया" : "Made with"}
             <Heart size={12} className="text-red-500 icon-pop icon-tilt" fill="currentColor" />
             {isHindi ? "भारत में" : "in India"}

@@ -1,5 +1,8 @@
 const mockSendMail = jest.fn().mockResolvedValue({ messageId: "mock-msg-id" });
 const mockCloudinaryDestroy = jest.fn().mockResolvedValue({ result: "ok" });
+const mockPrivateDownloadUrl = jest.fn((publicId, _fmt, opts) =>
+  `https://res.cloudinary.com/test-cloud/raw/authenticated/signed/${publicId}?expires_at=${opts?.expires_at || 0}`
+);
 let mockUploadCounter = 0;
 
 jest.mock("isomorphic-dompurify", () => ({
@@ -18,6 +21,9 @@ jest.mock("cloudinary", () => ({
     uploader: {
       destroy: mockCloudinaryDestroy,
     },
+    utils: {
+      private_download_url: mockPrivateDownloadUrl,
+    },
   },
 }));
 
@@ -35,9 +41,11 @@ jest.mock("multer-storage-cloudinary", () => {
       file.stream.on("end", () => {
         mockUploadCounter += 1;
         const folder = this.params.folder || "arv_images";
+        const resourceType = this.params.resource_type || "image";
+        const deliveryType = this.params.type || "upload";
         const publicId = `${folder}/mock-file-${mockUploadCounter}`;
         cb(null, {
-          path: `https://res.cloudinary.com/test-cloud/image/upload/v1/${publicId}.png`,
+          path: `https://res.cloudinary.com/test-cloud/${resourceType}/${deliveryType}/v1/${publicId}.png`,
           filename: publicId,
           size,
         });
@@ -64,7 +72,11 @@ const Drive = require("../models/Drive");
 const Volunteer = require("../models/Volunteer");
 const Subscriber = require("../models/Subscriber");
 const Content = require("../models/Content");
+const InternshipApplication = require("../models/InternshipApplication");
+const PartnershipProposal = require("../models/PartnershipProposal");
+const Contribution = require("../models/Contribution");
 const cache = require("../utils/cache");
+const { runRetention } = require("../scripts/retention");
 const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
 const { sendNewsletterEmail } = require("../services/mailer");
 const { uploadImage } = require("../middleware/uploadMiddleware");
@@ -200,6 +212,7 @@ describe("Auth & Token Separation", () => {
       email: "oconnor@test.org",
       phone: "+91 99999 00000",
       password: "Password123",
+      consent: true,
     });
     expect(signupRes.status).toBe(201);
 
@@ -227,6 +240,7 @@ describe("Public Forms, Validation & Mailer HTML Escaping", () => {
       email: "contact@test.org",
       phone: "1234567890",
       message: "Hello",
+      consent: true,
     });
     expect(ok.status).toBe(201);
     await flushAsyncMail();
@@ -243,6 +257,7 @@ describe("Public Forms, Validation & Mailer HTML Escaping", () => {
     const ok = await request(app).post("/api/volunteer").send({
       name: xssName,
       email: "vol@test.org",
+      consent: true,
     });
     expect(ok.status).toBe(201);
     await flushAsyncMail();
@@ -270,6 +285,7 @@ describe("Public Forms, Validation & Mailer HTML Escaping", () => {
       phone: "1234567890",
       message: "Want to donate food",
       types: ["donate-food"],
+      consent: true,
     });
     expect(ok.status).toBe(201);
     await flushAsyncMail();
@@ -292,6 +308,7 @@ describe("Public Forms, Validation & Mailer HTML Escaping", () => {
       location: "Prayagraj",
       partnershipTypes: ["Food Distribution Partner"],
       offerDetails: "Offering meals",
+      consent: true,
     });
     expect(ok.status).toBe(201);
     await flushAsyncMail();
@@ -314,7 +331,8 @@ describe("Public Forms, Validation & Mailer HTML Escaping", () => {
       .field("cityState", "Prayagraj")
       .field("college", "Test University")
       .field("fieldOfStudy", "CS")
-      .field("areasOfInterest", JSON.stringify(["Education"]));
+      .field("areasOfInterest", JSON.stringify(["Education"]))
+      .field("consent", "true");
 
     expect(ok.status).toBe(201);
     await flushAsyncMail();
@@ -332,12 +350,12 @@ describe("Public Forms, Validation & Mailer HTML Escaping", () => {
 
     const ok = await request(app)
       .post("/api/newsletter/subscribe")
-      .send({ email: "sub@test.org" });
+      .send({ email: "sub@test.org", consent: true });
     expect(ok.status).toBe(201);
 
     const longTld = await request(app)
       .post("/api/newsletter/subscribe")
-      .send({ email: "test@example.online" });
+      .send({ email: "test@example.online", consent: true });
     expect(longTld.status).toBe(201);
 
     const badToken = await request(app).get("/api/newsletter/unsubscribe?token=invalid");
@@ -618,7 +636,7 @@ describe("Drive Create, Edit (with image replace), and Delete", () => {
     expect(mockCloudinaryDestroy).toHaveBeenCalledTimes(1);
     expect(mockCloudinaryDestroy).toHaveBeenCalledWith(
       expect.stringMatching(/^arv_resumes\/mock-file-\d+$/),
-      { resource_type: "raw" }
+      { resource_type: "raw", type: "authenticated" }
     );
 
     mockCloudinaryDestroy.mockClear();
@@ -631,6 +649,7 @@ describe("Drive Create, Edit (with image replace), and Delete", () => {
       .field("college", "Test University")
       .field("fieldOfStudy", "CS")
       .field("areasOfInterest", JSON.stringify(["Education"]))
+      .field("consent", "true")
       .attach("resume", Buffer.from("%PDF-1.4"), "good.pdf");
 
     expect(okRes.status).toBe(201);
@@ -647,7 +666,7 @@ describe("Drive Create, Edit (with image replace), and Delete", () => {
     expect(delRes.status).toBe(200);
     expect(mockCloudinaryDestroy).toHaveBeenCalledWith(
       expect.stringMatching(/^arv_resumes\/mock-file-\d+$/),
-      { resource_type: "raw" }
+      { resource_type: "raw", type: "authenticated" }
     );
   });
 });
@@ -843,6 +862,7 @@ describe("Email Delivery Status & Tracking", () => {
       email: "failmail@test.org",
       phone: "9999999999",
       message: "Checking fallback tracking",
+      consent: true,
     });
     expect(res.status).toBe(201);
 
@@ -858,6 +878,7 @@ describe("Email Delivery Status & Tracking", () => {
       email: "okmail@test.org",
       phone: "9999999999",
       message: "Checking sent status",
+      consent: true,
     });
     expect(res.status).toBe(201);
 
@@ -865,5 +886,116 @@ describe("Email Delivery Status & Tracking", () => {
     expect(saved).toBeTruthy();
     expect(saved.emailStatus).toBe("sent");
     expect(saved.emailError).toBeNull();
+  });
+});
+
+describe("DPDP Privacy, Consent, Private Resumes & Retention", () => {
+  it("rejects form submissions missing consent with 400 and stores consentAt when provided", async () => {
+    const noConsent = await request(app).post("/api/contact").send({
+      name: "No Consent",
+      email: "noconsent@test.org",
+      phone: "9999999999",
+      message: "Missing consent",
+    });
+    expect(noConsent.status).toBe(400);
+
+    const withConsent = await request(app).post("/api/contact").send({
+      name: "With Consent",
+      email: "withconsent@test.org",
+      phone: "9999999999",
+      message: "Has consent",
+      consent: true,
+    });
+    expect(withConsent.status).toBe(201);
+
+    const saved = await Contact.findOne({ email: "withconsent@test.org" }).lean();
+    expect(saved).toBeTruthy();
+    expect(saved.consentAt).toBeInstanceOf(Date);
+  });
+
+  it("requires an admin token to fetch a signed private internship resume URL", async () => {
+    mockPrivateDownloadUrl.mockClear();
+    const applyRes = await request(app)
+      .post("/api/internship/apply")
+      .field("fullName", "Private Resume Intern")
+      .field("email", "privresume@test.org")
+      .field("phone", "9876543210")
+      .field("cityState", "Prayagraj")
+      .field("college", "IIT")
+      .field("fieldOfStudy", "CS")
+      .field("areasOfInterest", JSON.stringify(["Education"]))
+      .field("consent", "true")
+      .attach("resume", Buffer.from("%PDF-1.4"), "private-cv.pdf");
+    expect(applyRes.status).toBe(201);
+
+    const doc = await InternshipApplication.findOne({ email: "privresume@test.org" }).lean();
+    expect(doc).toBeTruthy();
+    expect(doc.resume).toContain("/raw/authenticated/");
+
+    // Unauthenticated rejected with 401
+    const unauth = await request(app).get(`/api/admin/internships/${doc._id}/resume`);
+    expect(unauth.status).toBe(401);
+
+    // User token rejected with 401
+    const userRes = await request(app)
+      .get(`/api/admin/internships/${doc._id}/resume`)
+      .set("Authorization", `Bearer ${userToken}`);
+    expect(userRes.status).toBe(401);
+
+    // Admin token receives signed URL without leaking raw permanent public URL
+    const adminRes = await request(app)
+      .get(`/api/admin/internships/${doc._id}/resume`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.body.url).toContain("/raw/authenticated/signed/");
+    expect(mockPrivateDownloadUrl).toHaveBeenCalledWith(
+      doc.resumePublicId,
+      "",
+      expect.objectContaining({
+        resource_type: "raw",
+        type: "authenticated",
+        expires_at: expect.any(Number),
+      })
+    );
+  });
+
+  it("retention dry-run counts expired closed records without deleting anything", async () => {
+    const oldDate = new Date();
+    oldDate.setMonth(oldDate.getMonth() - 30);
+
+    const oldContact = await Contact.create({
+      name: "Old Closed",
+      email: "oldclosed@test.org",
+      message: "Old",
+      status: "closed",
+      createdAt: oldDate,
+    });
+    const oldInternship = await InternshipApplication.create({
+      fullName: "Old Intern",
+      email: "oldintern@test.org",
+      phone: "9999999999",
+      cityState: "Prayagraj",
+      college: "ABC",
+      fieldOfStudy: "BA",
+      areasOfInterest: ["Field Work"],
+      resumePublicId: "arv_resumes/old-cv",
+      resume: "https://res.cloudinary.com/test/raw/authenticated/v1/arv_resumes/old-cv.pdf",
+      createdAt: oldDate,
+    });
+
+    const dryResult = await runRetention({ apply: false, retentionMonths: 24 });
+    expect(dryResult.mode).toBe("dry-run");
+    expect(dryResult.counts.contacts).toBeGreaterThanOrEqual(1);
+    expect(dryResult.counts.internships).toBeGreaterThanOrEqual(1);
+    expect(dryResult.deleted).toBeNull();
+
+    // Verify nothing deleted and Cloudinary not called during dry-run
+    expect(await Contact.findById(oldContact._id)).toBeTruthy();
+    expect(await InternshipApplication.findById(oldInternship._id)).toBeTruthy();
+    expect(mockCloudinaryDestroy).not.toHaveBeenCalled();
+
+    // Cleanup records inserted for this test
+    await Contact.deleteOne({ _id: oldContact._id });
+    await InternshipApplication.deleteOne({ _id: oldInternship._id });
   });
 });

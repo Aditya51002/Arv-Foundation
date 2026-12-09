@@ -17,6 +17,7 @@ exports.createContact = asyncHandler(async (req, res) => {
     email,
     phone,
     message,
+    consentAt: new Date(),
   });
 
   res.status(201).json({

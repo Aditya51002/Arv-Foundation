@@ -10,13 +10,14 @@ cloudinary.config({
   api_secret: env.cloudinary.apiSecret,
 });
 
-// Storage for Documents/PDFs (e.g. Resumes)
+// Storage for Documents/PDFs (e.g. Resumes) — private authenticated assets
 const resumeStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
     folder: "arv_resumes",
     allowed_formats: ["pdf", "doc", "docx"],
     resource_type: "raw", // MUST be raw for PDFs
+    type: "authenticated",
   },
 });
 

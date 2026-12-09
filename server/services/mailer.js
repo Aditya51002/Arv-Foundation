@@ -180,9 +180,11 @@ function sendVolunteerEmails({ name, email, message, docId, model }) {
   );
 }
 
-function sendInternshipEmails({ fullName, email, resumeUrl, docId, model }) {
-  const applicantTpl = internshipApplicantTemplate({ fullName, resumeUrl });
-  const adminTpl = internshipAdminTemplate({ fullName, email, resumeUrl });
+function sendInternshipEmails({ fullName, email, hasResume, docId, model }) {
+  const primaryFrontend = (env.frontendUrls[0] || "").replace(/\/+$/, "");
+  const adminUrl = `${primaryFrontend}/admin/internships`;
+  const applicantTpl = internshipApplicantTemplate({ fullName, hasResume });
+  const adminTpl = internshipAdminTemplate({ fullName, email, hasResume, adminUrl });
   return trackDelivery(
     model,
     docId,

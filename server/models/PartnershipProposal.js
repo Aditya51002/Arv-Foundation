@@ -13,6 +13,7 @@ const partnershipSchema = new mongoose.Schema({
   status: { type: String, enum: ['new', 'active', 'inactive'], default: 'new' },
   emailStatus: { type: String, enum: ['pending', 'sent', 'failed'], default: 'pending' },
   emailError: { type: String, default: null },
+  consentAt: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now }
 });
 

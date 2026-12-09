@@ -3,7 +3,7 @@ const router = express.Router();
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { body } = require("express-validator");
-const { validate } = require("../middleware/validate");
+const { validate, requireConsent } = require("../middleware/validate");
 const { loginLimiter } = require("../middleware/rateLimiter");
 const protectUser = require("../middleware/authMiddleware");
 const asyncHandler = require("../utils/asyncHandler");
@@ -18,6 +18,7 @@ router.post(
     body("email").isEmail().withMessage("Valid email is required").normalizeEmail(),
     body("password").isLength({ min: 6 }).withMessage("Password must be at least 6 characters"),
     body("phone").trim().notEmpty().withMessage("Phone is required"),
+    requireConsent,
   ],
   validate,
   asyncHandler(async (req, res) => {
@@ -36,6 +37,7 @@ router.post(
       email,
       phone,
       password,
+      consentAt: new Date(),
     });
 
     await user.save();

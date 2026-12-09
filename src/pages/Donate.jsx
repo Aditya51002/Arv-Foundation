@@ -4,11 +4,13 @@ import { HeartHandshake, HandHeart, Shirt, Utensils, ToyBrick, Pill, Check, Load
 import SectionHeading from "../components/SectionHeading.jsx";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { api } from "../utils/apiClient.js";
+import ConsentCheckbox from "../components/ConsentCheckbox.jsx";
 import { isUserAuthed } from "../utils/userAuth.js";
 
 const Donate = () => {
   const { lang } = useLanguage();
   const [selectedContributions, setSelectedContributions] = useState([]);
+  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [formData, setFormData] = useState({
@@ -94,6 +96,10 @@ const Donate = () => {
       setConfirmation(lang === "hi" ? "कृपया कम से cual एक विकल्प चुनें।" : "Please select at least one contribution option.");
       return;
     }
+    if (!consent) {
+      setConfirmation("Please agree to the Privacy Policy before submitting.");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -105,6 +111,7 @@ const Donate = () => {
           phone: formData.phone,
           message: formData.message,
           types: selectedContributions, // Array of IDs like ["volunteer", "donate-food"]
+          consent: true,
         },
       });
 
@@ -112,6 +119,7 @@ const Donate = () => {
       // Reset form and selections
       setFormData(prev => ({ ...prev, message: "" }));
       setSelectedContributions([]);
+      setConsent(false);
     } catch (error) {
       console.error("Submission error:", error);
       setConfirmation(lang === "hi" ? "त्रुटि! कृपया फिर से प्रयास करें।" : "Something went wrong. Please try again later.");
@@ -222,6 +230,13 @@ const Donate = () => {
             ))}
           </div>
         )}
+
+        <ConsentCheckbox
+          id="donate-privacy-consent"
+          checked={consent}
+          onChange={setConsent}
+          disabled={loading}
+        />
 
         <motion.button
           type="submit"

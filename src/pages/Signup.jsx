@@ -5,12 +5,14 @@ import { useState } from "react";
 import { Mail, Lock, User, Eye, EyeOff, Phone } from "lucide-react";
 import { API_URL } from '../config';
 import { Link, useNavigate } from "react-router-dom";
+import ConsentCheckbox from "../components/ConsentCheckbox.jsx";
 
 const Signup = () => {
     const { lang } = useLanguage();
     const isHindi = lang === "hi";
     const [showPassword, setShowPassword] = useState(false);
     const [form, setForm] = useState({ username: "", email: "", phone: "", password: "" });
+    const [consent, setConsent] = useState(false);
     const [status, setStatus] = useState({ type: "", message: "" });
     const [submitting, setSubmitting] = useState(false);
     const navigate = useNavigate();
@@ -22,6 +24,10 @@ const Signup = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setStatus({ type: "", message: "" });
+        if (!consent) {
+            setStatus({ type: "error", message: "Please agree to the Privacy Policy before creating an account." });
+            return;
+        }
         setSubmitting(true);
         try {
             const response = await fetch(`${API_URL}/api/auth/signup`, {
@@ -29,7 +35,7 @@ const Signup = () => {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify(form)
+                body: JSON.stringify({ ...form, consent: true })
             });
             const data = await response.json();
             if (response.ok) {
@@ -146,6 +152,13 @@ const Signup = () => {
                             </button>
                         </div>
                     </div>
+
+                    <ConsentCheckbox
+                        id="signup-privacy-consent"
+                        checked={consent}
+                        onChange={setConsent}
+                        disabled={submitting}
+                    />
 
                     <motion.button
                         type="submit"

@@ -190,10 +190,10 @@ function volunteerWelcomeTemplate({ name, message }) {
   };
 }
 
-function internshipApplicantTemplate({ fullName, resumeUrl }) {
+function internshipApplicantTemplate({ fullName, hasResume }) {
   const safeName = escapeHtml(fullName);
-  const resumeText = resumeUrl
-    ? ` We will review your resume (<a href="${escapeHtml(resumeUrl)}">link</a>) soon.`
+  const resumeText = hasResume
+    ? " We have received your resume and our team will review your application soon."
     : " Our team will review your application soon.";
 
   return {
@@ -202,12 +202,13 @@ function internshipApplicantTemplate({ fullName, resumeUrl }) {
   };
 }
 
-function internshipAdminTemplate({ fullName, email, resumeUrl }) {
+function internshipAdminTemplate({ fullName, email, hasResume, adminUrl }) {
   const safeName = escapeHtml(fullName);
   const safeEmail = escapeHtml(email);
-  const resumeHtml = resumeUrl
-    ? `<a href="${escapeHtml(resumeUrl)}">Click here to view PDF</a>`
-    : "Not provided";
+  const safeAdminUrl = escapeHtml(adminUrl || "/admin/internships");
+  const resumeHtml = hasResume
+    ? `Uploaded (private) — <a href="${safeAdminUrl}">Review in Admin Panel</a>`
+    : `Not provided — <a href="${safeAdminUrl}">View in Admin Panel</a>`;
 
   return {
     subject: "New Internship Applicant!",

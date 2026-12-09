@@ -4,6 +4,7 @@ import { useLanguage } from "../context/LanguageContext.jsx";
 import { ngoConfig } from "../data/ngoConfig.js";
 import { useState } from "react";
 import { API_URL } from "../config";
+import ConsentCheckbox from "./ConsentCheckbox.jsx";
 const ContactSection = () => {
   const { t, lang } = useLanguage();
   const form = t.contact.form;
@@ -17,6 +18,7 @@ const ContactSection = () => {
   });
 
   const [loading, setLoading] = useState(false);
+  const [consent, setConsent] = useState(false);
 
   
   const handleChange = (e) => {
@@ -32,6 +34,10 @@ const ContactSection = () => {
       alert("Please fill required fields");
       return;
     }
+    if (!consent) {
+      alert("Please agree to the Privacy Policy before submitting.");
+      return;
+    }
 
     setLoading(true);
 
@@ -41,7 +47,7 @@ const ContactSection = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, consent: true }),
       });
 
       const data = await res.json();
@@ -58,6 +64,7 @@ const ContactSection = () => {
         phone: "",
         message: "",
       });
+      setConsent(false);
     } catch (err) {
       alert(err.message || "Something went wrong ❌");
     } finally {
@@ -160,6 +167,13 @@ const ContactSection = () => {
             placeholder={form.message}
           />
         </div>
+
+        <ConsentCheckbox
+          id="contact-privacy-consent"
+          checked={consent}
+          onChange={setConsent}
+          disabled={loading}
+        />
 
         <motion.button
           type="submit"

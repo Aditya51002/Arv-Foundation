@@ -15,6 +15,10 @@ const subscriberSchema = new mongoose.Schema({
   active: {
     type: Boolean,
     default: true
+  },
+  consentAt: {
+    type: Date,
+    default: null
   }
 });
 

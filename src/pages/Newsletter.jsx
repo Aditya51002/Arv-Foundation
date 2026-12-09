@@ -4,12 +4,14 @@ import { useLanguage } from "../context/LanguageContext.jsx";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { API_URL } from "../config";
+import ConsentCheckbox from "../components/ConsentCheckbox.jsx";
 
 const Newsletter = () => {
   const { lang } = useLanguage();
   const isHindi = lang === "hi";
 
   const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState("idle");
   const [message, setMessage] = useState("");
 
@@ -24,13 +26,18 @@ const Newsletter = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email) return;
+    if (!consent) {
+      setStatus("error");
+      setMessage("Please agree to the Privacy Policy before subscribing.");
+      return;
+    }
 
     setStatus("loading");
     try {
       const res = await fetch(`${API_URL}/api/newsletter/subscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, consent: true }),
       });
 
       const data = await res.json();
@@ -42,6 +49,7 @@ const Newsletter = () => {
       setStatus("success");
       setMessage(isHindi ? "सफलतापूर्वक न्यूज़लेटर की सदस्यता ली गई!" : data.message);
       setEmail("");
+      setConsent(false);
     } catch (err) {
       setStatus("error");
       setMessage(err.message);
@@ -70,37 +78,45 @@ const Newsletter = () => {
             : "Stay updated with ARV Foundation's latest activities, impact stories, success highlights, and upcoming events delivered straight to your inbox."}
         </p>
 
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto relative">
-          <div className="relative flex-1">
-            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (status !== "idle") setStatus("idle");
-              }}
-              placeholder={isHindi ? "अपना ईमेल दर्ज करें..." : "Enter your email address..."}
-              className="w-full pl-11 pr-4 py-3.5 bg-white/80 border border-slate-300 rounded-xl focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition"
-              required
+        <form onSubmit={handleSubmit} className="space-y-4 max-w-md mx-auto">
+          <div className="flex flex-col sm:flex-row gap-3 relative">
+            <div className="relative flex-1">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (status !== "idle") setStatus("idle");
+                }}
+                placeholder={isHindi ? "अपना ईमेल दर्ज करें..." : "Enter your email address..."}
+                className="w-full pl-11 pr-4 py-3.5 bg-white/80 border border-slate-300 rounded-xl focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition"
+                required
+                disabled={status === "loading" || status === "success"}
+              />
+            </div>
+            <button
+              type="submit"
               disabled={status === "loading" || status === "success"}
-            />
+              className="magnetic shrink-0 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-900 font-semibold px-6 py-3.5 rounded-xl hover:to-emerald-400 transition shadow-lg shadow-amber-500/20 focus-outline disabled:opacity-70 flex items-center justify-center h-[54px] min-w-[140px]"
+            >
+              {status === "loading" ? (
+                <Loader2 className="animate-spin" size={20} />
+              ) : status === "success" ? (
+                "Subscribed ✓"
+              ) : isHindi ? (
+                "सदस्यता लें"
+              ) : (
+                "Subscribe Now"
+              )}
+            </button>
           </div>
-          <button
-            type="submit"
+          <ConsentCheckbox
+            id="newsletter-privacy-consent"
+            checked={consent}
+            onChange={setConsent}
             disabled={status === "loading" || status === "success"}
-            className="magnetic shrink-0 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-900 font-semibold px-6 py-3.5 rounded-xl hover:to-emerald-400 transition shadow-lg shadow-amber-500/20 focus-outline disabled:opacity-70 flex items-center justify-center h-[54px] min-w-[140px]"
-          >
-            {status === "loading" ? (
-              <Loader2 className="animate-spin" size={20} />
-            ) : status === "success" ? (
-              "Subscribed ✓"
-            ) : isHindi ? (
-              "सदस्यता लें"
-            ) : (
-              "Subscribe Now"
-            )}
-          </button>
+          />
         </form>
 
         <AnimatePresence mode="wait">

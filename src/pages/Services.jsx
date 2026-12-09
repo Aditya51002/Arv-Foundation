@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../utils/apiClient.js";
 import { isUserAuthed } from "../utils/userAuth.js";
 import { CERTIFICATE_TYPES, RECIPIENT_ROLES } from "../data/ngoConfig.js";
+import ConsentCheckbox from "../components/ConsentCheckbox.jsx";
 
 const servicesContent = {
   en: {
@@ -198,6 +199,7 @@ const Services = () => {
     resumeName: ""
   });
   const [selectedInterests, setSelectedInterests] = useState([]);
+  const [internshipConsent, setInternshipConsent] = useState(false);
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   // CHANGED: Added isSubmitting to manage the async upload process
@@ -213,6 +215,7 @@ const Services = () => {
     durationEnd: "",
     description: "",
   });
+  const [certConsent, setCertConsent] = useState(false);
   const [certSubmitAttempted, setCertSubmitAttempted] = useState(false);
   const navigate = useNavigate();
 
@@ -258,7 +261,7 @@ const Services = () => {
 
     const noInterest = selectedInterests.length === 0;
 
-    return !missingField && !noInterest;
+    return !missingField && !noInterest && internshipConsent;
   };
 
   const handleResumeChange = (event) => {
@@ -302,6 +305,7 @@ const Services = () => {
       
       // CHANGED: Convert interests array to string for Multi-part form data
       formData.append("areasOfInterest", JSON.stringify(selectedInterests));
+      formData.append("consent", "true");
 
       const data = await api("/api/internship/apply", {
         method: "POST",
@@ -319,6 +323,7 @@ const Services = () => {
         motivation: "", experience: "", resume: null, resumeName: ""
       });
       setSelectedInterests([]);
+      setInternshipConsent(false);
       setSubmitAttempted(false);
 
     } catch (error) {
@@ -333,6 +338,7 @@ const Services = () => {
     const { userName, email, certificateType, role, programName, durationStart, durationEnd, description } = certificateFormData;
     if (!userName.trim() || !email.trim() || !certificateType || !role || !programName.trim() || !durationStart || !durationEnd || !description.trim()) return false;
     if (new Date(durationEnd) < new Date(durationStart)) return false;
+    if (!certConsent) return false;
     return true;
   };
 
@@ -342,6 +348,8 @@ const Services = () => {
     if (!isCertificateFormValid()) {
       if (certificateFormData.durationStart && certificateFormData.durationEnd && new Date(certificateFormData.durationEnd) < new Date(certificateFormData.durationStart)) {
         alert(isHindi ? "समाप्ति तिथि प्रारंभ तिथि से पहले नहीं हो सकती" : "End date cannot be before start date");
+      } else if (!certConsent) {
+        alert("Please agree to the Privacy Policy before submitting.");
       } else {
         alert(isHindi ? "कृपया सभी आवश्यक फ़ील्ड भरें" : "Please fill in all required fields");
       }
@@ -352,11 +360,12 @@ const Services = () => {
       await api("/api/certificates/request", {
         method: "POST",
         auth: "user",
-        body: certificateFormData,
+        body: { ...certificateFormData, consent: true },
       });
       alert(isHindi ? "प्रमाणपत्र अनुरोध सफलतापूर्वक जमा हुआ! अनुमोदन के बाद आप इसे डाउनलोड कर सकेंगे।" : "Certificate requested successfully! You can download it from 'My Certificates' once approved.");
       setIsCertificateFormOpen(false);
       setCertificateFormData({ userName: "", email: "", certificateType: CERTIFICATE_TYPES[0].key, role: "", programName: "", durationStart: "", durationEnd: "", description: "" });
+      setCertConsent(false);
       setCertSubmitAttempted(false);
       navigate("/my-certificates");
     } catch (error) {
@@ -706,6 +715,13 @@ const Services = () => {
                 <p className="text-[10px] text-slate-400 mx-1 mt-1 transition">Max file size: 1MB</p>
               </label>
 
+              <ConsentCheckbox
+                id="internship-privacy-consent"
+                checked={internshipConsent}
+                onChange={setInternshipConsent}
+                disabled={isSubmitting}
+              />
+
               {submitAttempted && (
                 <p className={`text-xs text-red-500 ${isHindi ? "font-devanagari" : ""}`}>
                   {formCopy.error}
@@ -882,6 +898,13 @@ const Services = () => {
                   placeholder={isHindi ? "आपने किस अभियान / महीने में भाग लिया? अपना योगदान बताएं।" : "Describe your contribution — which drive/month you participated in, etc."}
                 />
               </label>
+
+              <ConsentCheckbox
+                id="certificate-privacy-consent"
+                checked={certConsent}
+                onChange={setCertConsent}
+                disabled={isSubmitting}
+              />
 
               <div className="flex flex-col sm:flex-row justify-end gap-3 pt-2">
                 <button

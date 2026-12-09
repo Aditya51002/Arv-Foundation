@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { API_URL } from "../config"; // Import your API_URL
+import ConsentCheckbox from "./ConsentCheckbox.jsx";
 
 export default function QuickVolunteer({ open, onClose }) {
   const { lang } = useLanguage();
@@ -11,6 +12,7 @@ export default function QuickVolunteer({ open, onClose }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false); // New loading state
 
   if (!open) return null;
@@ -20,13 +22,17 @@ export default function QuickVolunteer({ open, onClose }) {
       alert(isHindi ? "कृपया नाम और ईमेल भरें।" : "Please fill in name and email.");
       return;
     }
+    if (!consent) {
+      alert("Please agree to the Privacy Policy before submitting.");
+      return;
+    }
 
     setLoading(true); // Disable button immediately
     try {
       const res = await fetch(`${API_URL}/api/volunteer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message }),
+        body: JSON.stringify({ name, email, message, consent: true }),
       });
 
       const data = await res.json();
@@ -45,6 +51,7 @@ export default function QuickVolunteer({ open, onClose }) {
       setName("");
       setEmail("");
       setMessage("");
+      setConsent(false);
       onClose();
     } catch (err) {
       console.error(err);
@@ -112,6 +119,13 @@ export default function QuickVolunteer({ open, onClose }) {
             onChange={(e) => setMessage(e.target.value)}
             className="rounded-xl bg-white/80 border border-slate-300 p-3 text-slate-800 h-32 focus:outline-none focus:border-amber-300 transition-colors"
             placeholder={isHindi ? "आप कैसे मदद कर सकते हैं (वैकल्पिक)" : "How you can help (optional)"}
+          />
+
+          <ConsentCheckbox
+            id="volunteer-privacy-consent"
+            checked={consent}
+            onChange={setConsent}
+            disabled={loading}
           />
 
           <div className="flex justify-end gap-3 mt-2">

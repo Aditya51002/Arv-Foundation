@@ -97,6 +97,10 @@ const certificateRequestSchema = new mongoose.Schema({
     type: String,
     trim: true,
   },
+  consentAt: {
+    type: Date,
+    default: null,
+  },
 
   // ── Timestamps ─────────────────────────────────────────────────────────────
   createdAt: {

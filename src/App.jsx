@@ -27,6 +27,8 @@ const Newsletter = lazy(() => import("./pages/Newsletter.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
 const Signup = lazy(() => import("./pages/Signup.jsx"));
 const VerifyCertificate = lazy(() => import("./pages/VerifyCertificate.jsx"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy.jsx"));
+const Terms = lazy(() => import("./pages/Terms.jsx"));
 
 // Lazy-loaded heavy/authenticated pages (code-splitting jsPDF, Recharts, and admin bundle)
 const MyCertificates = lazy(() => import("./pages/MyCertificates.jsx"));
@@ -92,6 +94,8 @@ const AppShell = () => {
             <Route path="/signup" element={<Signup />} />
             <Route path="/verify" element={<VerifyCertificate />} />
             <Route path="/verify/:number" element={<VerifyCertificate />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<Terms />} />
             <Route
               path="/my-certificates"
               element={

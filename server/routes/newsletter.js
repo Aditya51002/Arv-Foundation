@@ -3,7 +3,7 @@ const router = express.Router();
 const { body } = require("express-validator");
 const Subscriber = require("../models/Subscriber");
 const { formLimiter } = require("../middleware/rateLimiter");
-const { validate } = require("../middleware/validate");
+const { validate, requireConsent } = require("../middleware/validate");
 const asyncHandler = require("../utils/asyncHandler");
 const { verifyUnsubscribeToken } = require("../utils/unsubscribeToken");
 
@@ -19,6 +19,7 @@ router.post(
       .isEmail()
       .withMessage("Valid email is required")
       .normalizeEmail(),
+    requireConsent,
   ],
   validate,
   asyncHandler(async (req, res) => {
@@ -30,6 +31,7 @@ router.post(
       if (!existing.active) {
         // Re-subscribe them implicitly
         existing.active = true;
+        existing.consentAt = new Date();
         await existing.save();
         return res.status(200).json({
           success: true,
@@ -42,7 +44,7 @@ router.post(
       });
     }
 
-    const newSubscriber = new Subscriber({ email });
+    const newSubscriber = new Subscriber({ email, consentAt: new Date() });
     await newSubscriber.save();
 
     res.status(201).json({

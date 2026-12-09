@@ -17,6 +17,7 @@ const internshipSchema = new mongoose.Schema(
     resumePublicId: { type: String, default: null },
     emailStatus: { type: String, enum: ["pending", "sent", "failed"], default: "pending" },
     emailError: { type: String, default: null },
+    consentAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

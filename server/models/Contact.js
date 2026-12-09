@@ -42,6 +42,11 @@ const contactSchema = new mongoose.Schema({
     default: null
   },
 
+  consentAt: {
+    type: Date,
+    default: null
+  },
+
   createdAt: {
     type: Date,
     default: Date.now

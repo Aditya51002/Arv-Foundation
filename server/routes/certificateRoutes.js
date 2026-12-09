@@ -3,6 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require("express-validator");
 const CertificateRequest = require("../models/CertificateRequest");
 const protectUser = require("../middleware/authMiddleware");
+const { requireConsent } = require("../middleware/validate");
 const { formLimiter, publicGetLimiter } = require("../middleware/rateLimiter");
 const asyncHandler = require("../utils/asyncHandler");
 const { CERTIFICATE_TYPE_KEYS, ROLES } = require("../constants/certificates");
@@ -56,6 +57,8 @@ const certificateRequestValidators = [
     .trim()
     .notEmpty().withMessage("Description of work is required")
     .isLength({ max: 1000 }).withMessage("Description must be 1000 characters or fewer"),
+
+  requireConsent,
 ];
 
 // ── POST /api/certificates/request ────────────────────────────────────────
@@ -97,6 +100,7 @@ router.post(
       durationStart: new Date(durationStart),
       durationEnd: new Date(durationEnd),
       description,
+      consentAt: new Date(),
       // status defaults to "pending"
     });
 

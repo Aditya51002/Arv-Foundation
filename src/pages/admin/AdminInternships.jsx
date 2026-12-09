@@ -84,6 +84,17 @@ const AdminInternships = () => {
     setTimeout(() => setToast(null), 3000);
   };
 
+  const handleViewResume = async (id) => {
+    try {
+      const data = await api(`/api/admin/internships/${id}/resume`, { auth: "admin" });
+      if (data?.url) {
+        window.open(data.url, "_blank", "noopener,noreferrer");
+      }
+    } catch (err) {
+      showToast(err.message || "Failed to generate resume download link.");
+    }
+  };
+
   // ---------- Search ----------
   const filtered = useMemo(() => {
     if (!searchQuery.trim()) return internships;
@@ -222,15 +233,14 @@ const AdminInternships = () => {
                             {item.availability}
                           </td>
                           <td className="px-4 py-3">
-                            {item.resumeUrl ? (
-                              <a
-                                href={item.resumeUrl}
-                                target="_blank"
-                                rel="noreferrer"
+                            {item.hasResume ? (
+                              <button
+                                type="button"
+                                onClick={() => handleViewResume(item._id)}
                                 className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 transition"
                               >
                                 <Download size={12} /> Resume
-                              </a>
+                              </button>
                             ) : (
                               <span className="text-slate-400 text-xs">N/A</span>
                             )}
@@ -301,15 +311,14 @@ const AdminInternships = () => {
                               : "—"}
                           </span>
                         </div>
-                        {item.resumeUrl && (
-                          <a
-                            href={item.resumeUrl}
-                            target="_blank"
-                            rel="noreferrer"
+                        {item.hasResume && (
+                          <button
+                            type="button"
+                            onClick={() => handleViewResume(item._id)}
                             className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 transition mt-1"
                           >
                             <Download size={12} /> Download Resume
-                          </a>
+                          </button>
                         )}
                       </div>
                     ))}

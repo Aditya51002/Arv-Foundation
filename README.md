@@ -89,6 +89,7 @@ Configure every environment variable from [`server/.env.example`](server/.env.ex
   - `API_PUBLIC_URL`: public URL of the Render backend (e.g., `https://arv-foundation-backend.onrender.com`), used to build newsletter unsubscribe links pointing directly at the API rather than the frontend.
   - `UNSUBSCRIBE_SECRET`: dedicated HMAC secret for newsletter unsubscribe links so rotating `JWT_SECRET` does not invalidate previously sent unsubscribe links.
   - `SENTRY_DSN`: optional Sentry DSN for backend 5xx error tracking (request bodies and Authorization headers are scrubbed).
+  - `RETENTION_MONTHS`: optional retention window in months (default `24`) used by `server/scripts/retention.js`.
   - `PORT`, `MONGODB_URI_FALLBACK`, `MONGODB_DNS_SERVERS`, `USER_JWT_EXPIRES`, `ADMIN_JWT_EXPIRES`: optional server/database tuning.
 
 ### Frontend (Vercel)

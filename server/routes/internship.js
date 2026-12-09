@@ -3,6 +3,7 @@ const router = express.Router();
 const InternshipApplication = require("../models/InternshipApplication");
 const { uploadResume } = require("../middleware/uploadMiddleware");
 const { body } = require("express-validator");
+const { requireConsent } = require("../middleware/validate");
 const {
   validateWithUploadCleanup,
   cleanupOnError,
@@ -28,6 +29,7 @@ router.post(
     body("motivation").optional({ checkFalsy: true }).trim().isLength({ max: 2000 }),
     // areasOfInterest is a JSON string or comma-separated string because it's multipart/form-data
     body("areasOfInterest").trim().notEmpty().withMessage("Areas of interest are required").isLength({ max: 1000 }),
+    requireConsent,
   ],
   validateWithUploadCleanup("raw"),
   asyncHandler(async (req, res) => {
@@ -75,6 +77,7 @@ router.post(
       areasOfInterest: parsedAreas,
       resume: resumeUrl,
       resumePublicId,
+      consentAt: new Date(),
     });
 
     await newApplication.save();
@@ -84,7 +87,7 @@ router.post(
     void sendInternshipEmails({
       fullName: newApplication.fullName,
       email: newApplication.email,
-      resumeUrl,
+      hasResume: Boolean(resumePublicId || resumeUrl),
       docId: newApplication._id,
       model: InternshipApplication,
     });
