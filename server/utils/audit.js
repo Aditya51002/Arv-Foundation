@@ -1,10 +1,10 @@
 const AuditLog = require("../models/AuditLog");
 
-async function logAudit({ adminId, action, targetType, targetId = null, meta = null }) {
-  if (!adminId || !action || !targetType) return null;
+async function logAudit({ adminId = null, action, targetType, targetId = null, meta = null }) {
+  if (!action || !targetType) return null;
   try {
     return await AuditLog.create({
-      adminId,
+      adminId: adminId || null,
       action,
       targetType,
       targetId: targetId ? String(targetId) : null,

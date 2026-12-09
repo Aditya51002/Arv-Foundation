@@ -15,15 +15,24 @@ process.env.EMAIL_USER = "e2e@test.org";
 process.env.EMAIL_PASS = "e2e-pass";
 process.env.ADMIN_EMAIL = "e2e-admin@test.org";
 process.env.FRONTEND_URLS = "http://127.0.0.1:4173,http://localhost:4173";
+process.env.PUBLIC_SITE_URL = "http://127.0.0.1:4173";
 process.env.API_PUBLIC_URL = `http://127.0.0.1:${process.env.PORT}`;
 
+const sentEmails = [];
 let uploadCounter = 0;
 const originalLoad = Module._load;
 Module._load = function patchedLoad(request, parent, isMain) {
   if (request === "nodemailer") {
     return {
       createTransport: () => ({
-        sendMail: async () => ({ messageId: "e2e-mock-msg" }),
+        sendMail: async (mailOptions) => {
+          sentEmails.push({
+            to: mailOptions?.to,
+            subject: mailOptions?.subject,
+            html: mailOptions?.html,
+          });
+          return { messageId: "e2e-mock-msg" };
+        },
         verify: async () => true,
       }),
     };
@@ -80,6 +89,11 @@ const { MongoMemoryServer } = require("mongodb-memory-server");
 const app = require("../app");
 const Admin = require("../models/Admin");
 const { seedContentIfEmpty } = require("../seed/defaultContent");
+
+// Test-only endpoint exposing captured emails to Playwright (never exists in production app.js)
+app.get("/__e2e/emails", (_req, res) => {
+  res.json({ items: sentEmails });
+});
 
 let mongoServer;
 let httpServer;

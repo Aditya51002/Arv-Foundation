@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { api } from "../utils/apiClient.js";
 import { getCertificateTitle } from "../data/ngoConfig.js";
 import { generateCertificatePDF } from "../components/CertificatePDFGenerator.js";
+import ChangePasswordForm from "../components/ChangePasswordForm.jsx";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const MONTHS = [
@@ -281,6 +282,9 @@ const MyCertificates = () => {
           ))}
         </div>
       )}
+
+      {/* Account security: Change Password */}
+      <ChangePasswordForm mode="user" idPrefix="user-change" />
     </div>
   );
 };

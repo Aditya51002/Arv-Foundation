@@ -11,6 +11,8 @@ const {
   internshipAdminTemplate,
   partnershipAdminTemplate,
   newsletterTemplate,
+  passwordResetTemplate,
+  passwordChangedTemplate,
 } = require("./emailTemplates");
 const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
 
@@ -231,6 +233,31 @@ function sendNewsletterEmail({ to, subject, bodyText }) {
   });
 }
 
+function sendPasswordResetEmail({ to, name, resetUrl, minutes }) {
+  const tpl = passwordResetTemplate({ name, resetUrl, minutes });
+  return sendMailSafe({
+    from: `"ARV Foundation" <${env.email.user}>`,
+    to,
+    subject: tpl.subject,
+    html: tpl.html,
+  });
+}
+
+function sendPasswordChangedEmail({ to, name }) {
+  const when = new Date().toUTCString();
+  const tpl = passwordChangedTemplate({
+    name,
+    when,
+    contactEmail: env.email.adminEmail || "arvcreation@gmail.com",
+  });
+  return sendMailSafe({
+    from: `"ARV Foundation" <${env.email.user}>`,
+    to,
+    subject: tpl.subject,
+    html: tpl.html,
+  });
+}
+
 module.exports = {
   transporter,
   verifyMailer,
@@ -242,4 +269,6 @@ module.exports = {
   sendInternshipEmails,
   sendPartnershipNotification,
   sendNewsletterEmail,
+  sendPasswordResetEmail,
+  sendPasswordChangedEmail,
 };

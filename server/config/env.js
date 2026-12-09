@@ -40,6 +40,7 @@ const port = process.env.PORT || 5000;
 module.exports = {
   port,
   apiPublicUrl: (process.env.API_PUBLIC_URL || `http://localhost:${port}`).replace(/\/+$/, ""),
+  publicSiteUrl: (process.env.PUBLIC_SITE_URL || frontendUrls[0]).replace(/\/+$/, ""),
   mongodbUri: process.env.MONGODB_URI,
   mongodbUriFallback: process.env.MONGODB_URI_FALLBACK || "",
   mongodbDnsServers: process.env.MONGODB_DNS_SERVERS

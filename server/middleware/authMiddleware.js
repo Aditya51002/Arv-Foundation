@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
 const env = require("../config/env");
+const User = require("../models/User");
 
-const protectUser = (req, res, next) => {
+const protectUser = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -15,9 +16,18 @@ const protectUser = (req, res, next) => {
     if (!decoded.user || !decoded.user.id || decoded.role === "admin") {
       return res.status(401).json({ success: false, message: "Invalid or expired token" });
     }
+
+    const user = await User.findById(decoded.user.id)
+      .select("tokenVersion")
+      .lean();
+
+    if (!user || (user.tokenVersion ?? 0) !== (decoded.tokenVersion ?? 0)) {
+      return res.status(401).json({ success: false, message: "Invalid or revoked token" });
+    }
+
     req.user = { id: decoded.user.id };
     next();
-  } catch (err) {
+  } catch (_err) {
     return res.status(401).json({ success: false, message: "Invalid or expired token" });
   }
 };

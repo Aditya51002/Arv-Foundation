@@ -83,6 +83,7 @@ Configure every environment variable from [`server/.env.example`](server/.env.ex
 - Important / recommended:
   - `ADMIN_JWT_SECRET`: must be distinct from `JWT_SECRET` (admins and users use separate signing secrets).
   - `FRONTEND_URLS`: comma-separated list of deployed frontend origins allowed by CORS (e.g., `https://arv-foundation.vercel.app`).
+  - `PUBLIC_SITE_URL`: canonical live frontend origin (defaults to `FRONTEND_URLS[0]`, required in production; must not contain `localhost`), used to build password reset links.
   - `ADMIN_EMAIL`: recipient address for admin form notifications.
   - `EMAIL_USER`: must be an **organisation-owned email account**, not a personal inbox.
   - `BREVO_API_KEY`: optional Brevo transactional HTTP API key (300 free emails/day); when set, outbound mail uses `https://api.brevo.com/v3/smtp/email` over HTTPS so SMTP port blocks on free hosts do not block delivery.
@@ -131,6 +132,18 @@ Before cutting over to live traffic (`NODE_ENV=production`), verify each of the 
 4. **No Test Data:** Ensure production collections start clean (content defaults are safely idempotent on startup via `$setOnInsert`).
 5. **Backfill Existing Admin Roles (if upgrading existing DB):** Run `node server/scripts/backfill-admin-roles.js` once against the database to promote existing admins to `"owner"`.
 6. **Verify Startup Guard:** When `NODE_ENV=production`, `server.js` runs `server/scripts/check-prod-env.js` and exits with code `1` if placeholder secrets, `localhost` CORS origins, or a `"test"` Cloudinary folder are detected.
+
+## Admin Account Recovery
+
+- **Keep at least two owner accounts** in production so a single owner can use **Admin → Account** (`Send reset link`) to recover another admin without shell access.
+- If the only owner is locked out or their mailbox is unavailable, run the CLI recovery script from a trusted shell (e.g., Render Shell) with the password passed via `NEW_ADMIN_PASSWORD` (never via CLI arguments):
+
+```bash
+cd server
+NEW_ADMIN_PASSWORD='<strong-password>' node scripts/reset-admin-password.js --email owner@example.org
+```
+
+- The password must be 8–128 characters with at least one letter and one number. Running the script revokes all existing sessions for that admin (`tokenVersion` increment) and logs `admin.password_reset_cli` to the audit trail.
 
 ## Important Security Notes
 

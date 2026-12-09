@@ -16,6 +16,7 @@ const baseNavItems = [
   { label: "Volunteers", to: "/admin/volunteers" },
   { label: "Subscribers", to: "/admin/subscribers" },
   { label: "Audit Log", to: "/admin/audit", ownerOnly: true },
+  { label: "Account", to: "/admin/account" },
 ];
 
 const AdminLayout = ({ title, subtitle, onLogout, children }) => {

@@ -21,7 +21,26 @@ const userSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: true
+        required: true,
+        select: false
+    },
+    tokenVersion: {
+        type: Number,
+        default: 0
+    },
+    resetTokenHash: {
+        type: String,
+        default: null,
+        select: false
+    },
+    resetTokenExpires: {
+        type: Date,
+        default: null,
+        select: false
+    },
+    passwordChangedAt: {
+        type: Date,
+        default: null
     },
     consentAt: {
         type: Date,
@@ -32,6 +51,8 @@ const userSchema = new mongoose.Schema({
         default: Date.now
     }
 });
+
+userSchema.index({ resetTokenHash: 1 }, { sparse: true });
 
 // Hash password before saving
 userSchema.pre('save', async function () {
