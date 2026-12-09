@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import * as Sentry from "@sentry/react";
+import { Analytics } from "@vercel/analytics/react";
 import App from "./App.jsx";
 import "./index.css";
 import { LanguageProvider } from "./context/LanguageContext.jsx";
@@ -55,6 +56,7 @@ if (root) {
           <Sentry.ErrorBoundary fallback={({ resetError }) => <SentryFallback resetError={resetError} />}>
             <App />
           </Sentry.ErrorBoundary>
+          <Analytics />
         </LanguageProvider>
       </ThemeProvider>
     </StrictMode>

@@ -17,6 +17,7 @@
   "dependencies": {
     "@sentry/react": "^11.25.0",
     "@tailwindcss/vite": "^4.1.18",
+    "@vercel/analytics": "^2.0.1",
     "framer-motion": "^11.18.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.474.0",

@@ -144,6 +144,14 @@ Before cutting over to live traffic (`NODE_ENV=production`), verify each of the 
   - Security headers (`Content-Security-Policy-Report-Only`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) are configured in [`vercel.json`](vercel.json).
   - Update `connect-src` in `vercel.json` to your exact production Render API origin once provisioned, and switch `Content-Security-Policy-Report-Only` to enforced `Content-Security-Policy` after running 1 week in production with zero violations.
 
+## Analytics & Search Console (Post-Launch)
+
+- **Vercel Web Analytics:** Enabled via `@vercel/analytics/react` in `src/main.jsx` (cookieless, privacy-friendly; toggle on under **Vercel Project → Analytics**).
+- **Google Search Console:**
+  1. Add the production domain (`VITE_SITE_URL`) as a property in [Google Search Console](https://search.google.com/search-console).
+  2. Verify ownership via DNS TXT record (recommended) or HTML tag.
+  3. Submit `https://<your-domain>/sitemap.xml` under **Indexing → Sitemaps** once live.
+
 ## Project Structure
 
 ```
