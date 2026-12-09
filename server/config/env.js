@@ -35,8 +35,11 @@ if (frontendUrls.length === 0) {
   process.exit(1);
 }
 
+const port = process.env.PORT || 5000;
+
 module.exports = {
-  port: process.env.PORT || 5000,
+  port,
+  apiPublicUrl: (process.env.API_PUBLIC_URL || `http://localhost:${port}`).replace(/\/+$/, ""),
   mongodbUri: process.env.MONGODB_URI,
   mongodbUriFallback: process.env.MONGODB_URI_FALLBACK || "",
   mongodbDnsServers: process.env.MONGODB_DNS_SERVERS
@@ -46,6 +49,7 @@ module.exports = {
     : [],
   jwtSecret: process.env.JWT_SECRET,
   adminJwtSecret: process.env.ADMIN_JWT_SECRET,
+  unsubscribeSecret: process.env.UNSUBSCRIBE_SECRET || process.env.JWT_SECRET,
   userJwtExpires: process.env.USER_JWT_EXPIRES || "1d",
   adminJwtExpires: process.env.ADMIN_JWT_EXPIRES || "8h",
   cloudinary: {

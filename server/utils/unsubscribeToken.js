@@ -5,7 +5,7 @@ function signUnsubscribeEmail(email) {
   const normalized = String(email || "").trim().toLowerCase();
   const encodedEmail = Buffer.from(normalized, "utf8").toString("base64url");
   const sig = nodeCrypto
-    .createHmac("sha256", env.jwtSecret)
+    .createHmac("sha256", env.unsubscribeSecret)
     .update(normalized)
     .digest("hex");
   return `${encodedEmail}.${sig}`;
@@ -29,7 +29,7 @@ function verifyUnsubscribeToken(token) {
   if (!email) return null;
 
   const expectedSig = nodeCrypto
-    .createHmac("sha256", env.jwtSecret)
+    .createHmac("sha256", env.unsubscribeSecret)
     .update(email)
     .digest("hex");
 

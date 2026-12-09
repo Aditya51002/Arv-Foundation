@@ -66,17 +66,17 @@ router.get(
   asyncHandler(async (req, res) => {
     const email = verifyUnsubscribeToken(req.query.token);
     if (!email) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid or expired unsubscribe token",
-      });
+      return res
+        .status(400)
+        .type("html")
+        .send("<!doctype html><html><body><p>Invalid link</p></body></html>");
     }
 
     await Subscriber.findOneAndUpdate({ email }, { active: false });
-    res.status(200).json({
-      success: true,
-      message: "You have been unsubscribed from the newsletter.",
-    });
+    res
+      .status(200)
+      .type("html")
+      .send("<!doctype html><html><body><p>You have been unsubscribed</p></body></html>");
   })
 );
 

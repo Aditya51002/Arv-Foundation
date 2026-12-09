@@ -107,10 +107,9 @@ function sendPartnershipNotification(proposal) {
   });
 }
 
-function sendNewsletterEmail({ to, subject, bodyText, baseUrl }) {
+function sendNewsletterEmail({ to, subject, bodyText }) {
   const token = signUnsubscribeEmail(to);
-  const origin = (baseUrl || env.frontendUrls[0] || "").replace(/\/+$/, "");
-  const unsubscribeUrl = `${origin}/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
+  const unsubscribeUrl = `${env.apiPublicUrl}/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
   const tpl = newsletterTemplate({ subject, bodyText, unsubscribeUrl });
   return sendMailSafe({
     from: `"ARV Foundation" <${env.email.user}>`,

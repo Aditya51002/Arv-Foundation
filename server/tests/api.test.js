@@ -63,6 +63,7 @@ const Contact = require("../models/Contact");
 const Volunteer = require("../models/Volunteer");
 const Subscriber = require("../models/Subscriber");
 const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
+const { sendNewsletterEmail } = require("../services/mailer");
 
 const flushAsyncMail = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -317,13 +318,27 @@ describe("Public Forms, Validation & Mailer HTML Escaping", () => {
 
     const badToken = await request(app).get("/api/newsletter/unsubscribe?token=invalid");
     expect(badToken.status).toBe(400);
+    expect(badToken.headers["content-type"]).toContain("text/html");
+    expect(badToken.text).toContain("Invalid link");
 
     const token = signUnsubscribeEmail("sub@test.org");
     const unsub = await request(app).get(`/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`);
     expect(unsub.status).toBe(200);
+    expect(unsub.headers["content-type"]).toContain("text/html");
+    expect(unsub.text).toContain("You have been unsubscribed");
 
     const subDoc = await Subscriber.findOne({ email: "sub@test.org" });
     expect(subDoc.active).toBe(false);
+
+    await sendNewsletterEmail({
+      to: "sub@test.org",
+      subject: "Monthly Update",
+      bodyText: "Hello",
+    });
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const newsletterHtml = mockSendMail.mock.calls[0][0].html;
+    expect(newsletterHtml).toContain("https://api.test.example.com/api/newsletter/unsubscribe?token=");
+    expect(newsletterHtml).not.toContain("localhost:5173");
   });
 });
 
