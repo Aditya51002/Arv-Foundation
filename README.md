@@ -133,6 +133,18 @@ Before cutting over to live traffic (`NODE_ENV=production`), verify each of the 
 5. **Backfill Existing Admin Roles (if upgrading existing DB):** Run `node server/scripts/backfill-admin-roles.js` once against the database to promote existing admins to `"owner"`.
 6. **Verify Startup Guard:** When `NODE_ENV=production`, `server.js` runs `server/scripts/check-prod-env.js` and exits with code `1` if placeholder secrets, `localhost` CORS origins, or a `"test"` Cloudinary folder are detected.
 
+## Admin Account Recovery
+
+- **Keep at least two owner accounts** in production so a single owner can use **Admin → Account** (`Send reset link`) to recover another admin without shell access.
+- If the only owner is locked out or their mailbox is unavailable, run the CLI recovery script from a trusted shell (e.g., Render Shell) with the password passed via `NEW_ADMIN_PASSWORD` (never via CLI arguments):
+
+```bash
+cd server
+NEW_ADMIN_PASSWORD='<strong-password>' node scripts/reset-admin-password.js --email owner@example.org
+```
+
+- The password must be 8–128 characters with at least one letter and one number. Running the script revokes all existing sessions for that admin (`tokenVersion` increment) and logs `admin.password_reset_cli` to the audit trail.
+
 ## Important Security Notes
 
 - Never commit real credentials, secrets, or database URIs into the repository.
