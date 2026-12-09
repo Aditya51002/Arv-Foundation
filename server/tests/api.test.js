@@ -60,6 +60,7 @@ const CertificateRequest = require("../models/CertificateRequest");
 const Counter = require("../models/Counter");
 const ImageModel = require("../models/Image");
 const Contact = require("../models/Contact");
+const Drive = require("../models/Drive");
 const Volunteer = require("../models/Volunteer");
 const Subscriber = require("../models/Subscriber");
 const { signUnsubscribeEmail } = require("../utils/unsubscribeToken");
@@ -544,6 +545,32 @@ describe("Admin Pagination Shape & New Admin Endpoints", () => {
       expect(res.body.page).toBe(1);
       expect(res.body.limit).toBe(2);
     }
+  });
+
+  it("filters GET /api/admin/drives by ?active=true and returns exact total above page size", async () => {
+    await Drive.deleteMany({});
+    await Drive.insertMany(
+      Array.from({ length: 60 }, (_, i) => ({
+        category: "Food Drive",
+        location: `Loc ${i}`,
+        description: `Desc ${i}`,
+        dateTime: new Date(),
+        active: i < 55,
+      }))
+    );
+
+    const allRes = await request(app)
+      .get("/api/admin/drives?page=1&limit=50")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(allRes.status).toBe(200);
+    expect(allRes.body.items).toHaveLength(50);
+    expect(allRes.body.total).toBe(60);
+
+    const activeRes = await request(app)
+      .get("/api/admin/drives?active=true&page=1&limit=1")
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(activeRes.status).toBe(200);
+    expect(activeRes.body.total).toBe(55);
   });
 
   it("exports subscribers CSV", async () => {

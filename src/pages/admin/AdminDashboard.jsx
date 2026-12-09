@@ -9,9 +9,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recha
 const AdminDashboard = () => {
   const navigate = useNavigate();
   
-  // Initialize with empty arrays to prevent .length errors
-  const [drives, setDrives] = useState([]);
   const [totalDrives, setTotalDrives] = useState(0);
+  const [activeDrivesCount, setActiveDrivesCount] = useState(0);
   const [galleryCount, setGalleryCount] = useState(0);
 
   useEffect(() => {
@@ -20,12 +19,11 @@ const AdminDashboard = () => {
       .then((res) => setGalleryCount(res?.total ?? (Array.isArray(res?.items) ? res.items.length : 0)))
       .catch(() => setGalleryCount(0));
 
-    // 2. Fetch Drives from API
-    getAllDrivesAdmin(1, 100)
-      .then((data) => {
-        const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
-        setDrives(items);
-        setTotalDrives(data?.total ?? items.length);
+    // 2. Fetch Total Drives and Active Drives counts from API
+    Promise.all([getAllDrivesAdmin(1, 50), getAllDrivesAdmin(1, 1, true)])
+      .then(([allData, activeData]) => {
+        setTotalDrives(allData?.total ?? (Array.isArray(allData?.items) ? allData.items.length : 0));
+        setActiveDrivesCount(activeData?.total ?? 0);
       })
       .catch((err) => {
         console.error("Failed to fetch drives for dashboard", err);
@@ -39,12 +37,9 @@ const AdminDashboard = () => {
 
   const chartData = [
     { name: "Total Drives", count: totalDrives },
-    { name: "Active Drives", count: drives.filter(d => d.active).length },
+    { name: "Active Drives", count: activeDrivesCount },
     { name: "Gallery Items", count: galleryCount }
   ];
-
-  // Derive active drives from the state
-  const activeDrives = drives.filter((d) => d.active);
 
   // Safe wrapper for navigation buttons
   const NavButton = ({ to, children }) => (
@@ -70,7 +65,7 @@ const AdminDashboard = () => {
           </div>
           <div className="glass-card p-3 sm:p-5 border border-slate-300 rounded-2xl">
             <p className="text-[10px] sm:text-xs uppercase tracking-wide text-slate-500">Active Drives</p>
-            <p className="mt-1 sm:mt-2 text-xl sm:text-3xl font-semibold text-emerald-700">{activeDrives.length}</p>
+            <p className="mt-1 sm:mt-2 text-xl sm:text-3xl font-semibold text-emerald-700">{activeDrivesCount}</p>
           </div>
           <div className="glass-card p-3 sm:p-5 border border-slate-300 rounded-2xl">
             <p className="text-[10px] sm:text-xs uppercase tracking-wide text-slate-500">Gallery Items</p>

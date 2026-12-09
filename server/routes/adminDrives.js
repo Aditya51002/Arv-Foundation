@@ -74,10 +74,17 @@ router.use(protectAdmin);
 router.get(
   "/",
   asyncHandler(async (req, res) => {
+    const filter = {};
+    if (req.query.active === "true") {
+      filter.active = true;
+    } else if (req.query.active === "false") {
+      filter.active = false;
+    }
+
     const { page, limit, skip } = parsePagination(req.query);
     const [items, total] = await Promise.all([
-      Drive.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
-      Drive.countDocuments(),
+      Drive.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Drive.countDocuments(filter),
     ]);
     res.json({ items, total, page, limit });
   })

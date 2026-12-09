@@ -6,8 +6,12 @@ export const getDrives = async () => {
 };
 
 // 🔒 ADMIN: Used by Dashboard
-export const getAllDrivesAdmin = async (page = 1, limit = 50) => {
-  return api(`/api/admin/drives?page=${page}&limit=${limit}`, { auth: "admin" });
+export const getAllDrivesAdmin = async (page = 1, limit = 50, active) => {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (active === true || active === false) {
+    params.set("active", String(active));
+  }
+  return api(`/api/admin/drives?${params.toString()}`, { auth: "admin" });
 };
 
 export const toggleDriveActive = async (id) => {
